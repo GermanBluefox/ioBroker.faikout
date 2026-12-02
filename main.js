@@ -15,6 +15,7 @@ const aufzeichnung = require('./lib/aufzeichnung');
 const { Effizienz } = require('./lib/effizienz');
 const { Verbund } = require('./lib/verbundlauf');
 const { Meldungsbremse } = require('./lib/meldungsbremse');
+const { Verbindungsbremse } = require('./lib/verbindungsbremse');
 const { FaikoutDeviceManagement } = require('./lib/devicemanager');
 const discovery = require('./lib/discovery');
 const suche = require('./lib/suche');
@@ -127,6 +128,8 @@ class Faikout extends utils.Adapter {
         this.haWarnung = new Set();
         /** Wiederholte Fehlermeldungen der Module (error/<Name>/comms ...) gebremst ins Log (Issue #15). */
         this.fehlerBremse = new Meldungsbremse();
+        /** Flatternde An-/Abmeldungen der Module am eigenen Broker gebremst ins Log (Issue #15). */
+        this.verbindungsBremse = new Verbindungsbremse();
 
         /** Letzte Warnung "Einstellung abgelehnt" je Geraet: {text, zeit} - gegen Wiederholungen im Log. */
         this.abgelehntWarnung = new Map();
@@ -273,6 +276,9 @@ class Faikout extends utils.Adapter {
                     } else {
                         this.mqttClients.delete(String(clientId));
                     }
+                    // An-/Abmeldung gebremst ins Log: ein flatterndes Modul (Stromausfall) fuellte das
+                    // Log sonst mit einer Zeile je Wechsel (Issue #15).
+                    this.fehlerLoggen(this.verbindungsBremse.verbindung(String(clientId), verbunden));
                     this.verbindungPruefen();
                 },
             });
@@ -305,6 +311,7 @@ class Faikout extends utils.Adapter {
             // faellt es nur ueber diesen Takt wieder ab.
             this.verbindungPruefen();
             this.fehlerLoggen(this.fehlerBremse.pruefen());
+            this.fehlerLoggen(this.verbindungsBremse.pruefen());
             if (this.regelung) {
                 this.regelung.takt().catch(e => this.log.warn(`Climate control: ${e.message}`));
             }
