@@ -295,6 +295,16 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### 1.2.5 (2026-12-02)
+- Less log spam (#15): repeated connect/disconnect of a module on the adapter's own MQTT broker – e.g. while the units
+  are without power – no longer fills the log with one line per change. A single, clean change stays at `info` level; a
+  flapping connection is announced once, then logged at `debug` level with a counter, summarised every 15 minutes and
+  closed with a "connection stable again" line once it settles. Real errors are still reported (the `comms` flood was
+  already throttled in 1.2.3).
+- Repository checker W1095: `_bindPass` is now also listed under `native` (in addition to `protectedNative` and
+  `encryptedNative`).
+- Maintenance: `@iobroker/testing` raised to 6.3.4 (required for the CI, issue #18).
+
 ### 1.2.4 (2026-11-27)
 - Security (repository checker W5057/W5058): the module password field in the "bind module" dialog (`_bindPass`) is
   listed under `protectedNative` and `encryptedNative`. Admin never stores fields starting with `_`, so there is no old
