@@ -181,6 +181,7 @@
     "externTls": false,
     "externUser": "",
     "externPass": "",
+    "_bindPass": "",
     "externClientId": "",
     "externClientIdStandard": "",
     "externPraefix": "",
