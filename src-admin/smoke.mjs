@@ -92,8 +92,22 @@ walk(jsonConfig);
 const zahl = name => used.filter(u => u.name.endsWith(`/${name}`)).length;
 assert.deepStrictEqual(
     Object.fromEntries(names.map(n => [n, zahl(n)])),
-    { KennlinieHeizen: 2, KennlinieKuehlen: 2, Stufen: 1, Feuchte: 1, Erklaerung: 1, Zeitplaene: 1, Geraete: 1, Abschnitt: 7, Rechenweg: 2, Raumkorrektur: 1, Effizienz: 1, Aussengeraete: 1, Ueberschuss: 29 },
-    'Kennlinien je Geraet und in der Vorlage, Temperaturstufen der Vorlage (die je Geraet zeichnet der Reiter Zeitplaene), Feuchte, Erklaerung, Zeitplaene, die Geraeteliste, die sieben aufklappbaren Abschnitte, Rechenweg (Satz bei der Strategie, Zeile bei Vortag), die ziehbare Raumkorrektur, der Reiter Effizienz und die Zuordnung der Aussengeraete (Multisplit), Solarueberschuss (29 Teile: Kopf, Gruppen, Bilder, Regler, Tage)',
+    {
+        KennlinieHeizen: 2,
+        KennlinieKuehlen: 2,
+        Stufen: 1,
+        Feuchte: 1,
+        Erklaerung: 1,
+        Zeitplaene: 1,
+        Geraete: 1,
+        Abschnitt: 7,
+        Rechenweg: 2,
+        Raumkorrektur: 1,
+        Effizienz: 1,
+        Aussengeraete: 1,
+        Ueberschuss: 53,
+    },
+    'Kennlinien je Geraet und in der Vorlage, Temperaturstufen der Vorlage (die je Geraet zeichnet der Reiter Zeitplaene), Feuchte, Erklaerung, Zeitplaene, die Geraeteliste, die sieben aufklappbaren Abschnitte, Rechenweg (Satz bei der Strategie, Zeile bei Vortag), die ziehbare Raumkorrektur, der Reiter Effizienz und die Zuordnung der Aussengeraete (Multisplit), Solarueberschuss (53 Teile: Kopf, Datenquellen, Gruppen, Bilder, Gerade jetzt, Regler, Tage)',
 );
 for (const u of used) {
     const [set, file, comp] = u.name.split('/');
@@ -308,8 +322,16 @@ if (process.argv.includes('--render') || fs.existsSync(path.join(here, 'node_mod
         assert.deepStrictEqual(z.leer, [], 'eine Zeile ohne Inhalt verschwindet aus den Einstellungen');
         ok('Rendern Effizienz: Erklaerbild, Karten (geschaetzt, ohne Modell, nicht verfuegbar), Kennlinie, Assistent, Messung');
         // Solarueberschuss: Marken je Bild, Schalter, Kacheln, Tage, gedimmt bei aus
-        assert.ok(/Solarüberschuss/.test(html.ueKopf) && /Solarstrom, den der volle Akku/.test(html.ueKopf), 'Kopf mit Schalter und Satz');
-        assert.ok(/role="img"/.test(html.ueKopf) && /Start, wenn ① \+ ② \+ ③ erfüllt/.test(html.ueKopf), 'Schema mit Satz');
+        assert.ok(
+            /Solarüberschuss/.test(html.ueKopf) && /Solarstrom, den der volle Akku/.test(html.ueKopf),
+            'Kopf mit Schalter und Satz',
+        );
+        assert.ok(
+            /role="img"/.test(html.ueKopf) &&
+                /Start, wenn ① \+ ② erfüllt und der Zeitplan es erlaubt → ③/.test(html.ueKopf) &&
+                /Raum &amp; Zeitplan/.test(html.ueKopf),
+            'Schema mit Satz',
+        );
         assert.ok(/class="off"/.test(html.ueKopfAus) && !/class="off"/.test(html.ueKopf), 'aus: Schema gedimmt');
         assert.strictEqual(griffe(html.uePv), 4, 'PV: Ein ab, Aus unter und zwei Haltezeiten');
         assert.ok(/Ein ab 300\u00a0W/.test(html.uePv) && /für 10\u00a0min/.test(html.uePv), 'PV beschriftet');
@@ -318,7 +340,31 @@ if (process.argv.includes('--render') || fs.existsSync(path.join(here, 'node_mod
         assert.strictEqual(griffe(html.ueRaumAussen), 8, 'Raum außerhalb des Zeitplans: zwei Marken mehr');
         assert.strictEqual((html.ueRaum.match(/role="radio"/g) || []).length, 3, 'drei Kacheln');
         assert.ok(/aria-checked="true"[^>]*data-tile="zusatz"/.test(html.ueRaum), 'Vorgabe: Sollwert verschieben');
-        assert.ok(/class="off"/.test(html.ueZeitplan) && /aria-disabled="true"/.test(html.ueZeitplan), '„Auch außerhalb" bei Sollwert verschieben gesperrt');
+        assert.ok(
+            !/data-sw="BeiPlanAus"/.test(html.ueRaum) && /data-sw="BeiPlanAus"/.test(html.ueRaumAussen),
+            '„Auch außerhalb" nur, wo es wirkt (nicht bei Sollwert verschieben)',
+        );
+        assert.ok(
+            /Ladestand/.test(html.ueQuelleKopf) && /Pflicht/.test(html.ueQuelleKopf),
+            'Datenquelle: Name und Pflicht',
+        );
+        assert.ok(
+            /Gibt den Start frei \(≥ 95\u00a0%\)/.test(html.ueQuelleInfo) &&
+                /älter als 600\u00a0s/.test(html.ueQuelleInfo),
+            'Datenquelle: Zweck mit den Schwellen',
+        );
+        assert.ok(
+            !/opacity:0\.35/.test(html.ueQuelleInfo.replace(/\s/g, '')) &&
+                !/pointer-events:none/.test(html.ueQuelleInfo),
+            'Datenquellen bei ausgeschaltetem Modus bedienbar',
+        );
+        assert.ok(/nicht belegt/.test(html.ueQuelleLeer), 'leere Datenquelle sagt es');
+        assert.ok(
+            /data-sw="AusgangSteuern"/.test(html.ueQuellgruppe) && !/pointer-events:none/.test(html.ueQuellgruppe),
+            'Ausgang-Schalter auch bei aus bedienbar',
+        );
+        assert.ok(/Raumtemperatur/.test(html.ueGeraete) && /Instanz läuft/.test(html.ueGeraete), 'Geräte ohne Instanz');
+        assert.ok(/Gerade jetzt/.test(html.ueJetzt), 'Gerade jetzt');
         assert.ok(/>aus</.test(html.ueRegler), 'Ohne PV-Schwelle: 0 = aus');
         assert.strictEqual((html.ueTage.match(/aria-pressed="true"/g) || []).length, 2, 'Tage Mo und Mi gewählt');
         assert.ok(/Nicht gleichzeitig mit einem anderen Regler/.test(html.ueWarnung), 'Warnung beim Ausgang');

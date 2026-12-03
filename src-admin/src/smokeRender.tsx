@@ -342,20 +342,39 @@ export function renderAll(): Record<string, string> {
                     ['ueKopfAus', 'kopf', { regelUeberschussAktiv: false }],
                     ['uePv', 'pv', {}],
                     ['ueSoc', 'soc', {}],
-                    ['ueRaum', 'raum', {}],
-                    ['ueRaumAussen', 'raum', { regelUeberschussBetrieb: 'nurPv', regelUeberschussBeiPlanAus: true }],
-                    ['ueZeitplan', 'zeitplan', {}],
+                    ['ueRaum', 'raumzeitplan', {}],
+                    [
+                        'ueRaumAussen',
+                        'raumzeitplan',
+                        { regelUeberschussBetrieb: 'nurPv', regelUeberschussBeiPlanAus: true },
+                    ],
+                    ['ueQuelleKopf', 'quelle', {}, 'Soc', undefined, 'kopf'],
+                    ['ueQuelleInfo', 'quelle', { regelUeberschussAktiv: false }, 'Soc', undefined, 'info'],
+                    ['ueQuelleLeer', 'quelle', {}, 'Packs', undefined, 'info'],
+                    [
+                        'ueQuellgruppe',
+                        'quellgruppe',
+                        { regelUeberschussAktiv: false },
+                        undefined,
+                        undefined,
+                        undefined,
+                        'wr',
+                    ],
+                    ['ueGeraete', 'geraete', {}],
+                    ['ueJetzt', 'jetzt', {}, undefined, undefined, 'soc'],
                     ['ueRegler', 'regler', {}, 'SocObergrenze'],
                     ['ueTage', 'tage', { regelUeberschussBalancingWochentage: [1, 3] }],
                     ['ueWarnung', 'warnung', { regelUeberschussAusgangSteuern: true }],
                     ['ueEnglisch', 'kopf', {}, undefined, 'en'],
-                ] as [string, Teil, Record<string, unknown>, string?, string?][]
-            ).map(([name, teil, mehr, feld, sprache]) => [
+                ] as [string, Teil, Record<string, unknown>, string?, string?, string?, string?][]
+            ).map(([name, teil, mehr, feld, sprache, art, gruppe]) => [
                 name,
                 mit(
                     <UeberschussAnsicht
                         teil={teil}
                         feld={feld}
+                        art={art}
+                        gruppe={gruppe}
                         data={{ regelUeberschussAktiv: true, ...mehr }}
                         sprache={sprache || 'de'}
                         dunkel={false}

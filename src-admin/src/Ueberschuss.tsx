@@ -1,5 +1,6 @@
 /*
- * Solarüberschuss (Reiter "Regelung"): Schema, ziehbare Bilder für Sonne, Akku und Raum, die drei Kacheln
+ * Solarüberschuss (eigener Reiter seit 1.2.7): Schema, Datenquellen mit Live-Werten, ziehbare Bilder für Sonne,
+ * Akku und Raum, die drei Kacheln
  * der Wirkung, Tagesknöpfe und die Regler der Feineinstellung - nach dem abgenommenen Entwurf vom 03.12.2026.
  *
  * Eine Komponente, mehrere Teile: jsonConfig setzt sie mehrfach ein (Attribut `teil`, bei Reglern `feld`)
@@ -97,8 +98,7 @@ const REGLER_TEXT: Record<string, [Schluessel, Schluessel | null]> = {
 const GRUPPE: Record<string, [string, Schluessel, Schluessel]> = {
     '1': ['①', 'sonne', 'g1u'],
     '2': ['②', 'akku', 'g2u'],
-    '3': ['③', 'zeitplan', 'g3u'],
-    '4': ['④', 'raum', 'g4u'],
+    '3': ['③', 'raumZeitplan', 'rzUnter'],
 };
 const UNTER: Record<string, Schluessel> = { A: 'uLeistung', C: 'uAussen', D: 'uTakt', E: 'uAkkupflege', F: 'uDaten' };
 
@@ -343,12 +343,12 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
     const beschr: [number, string, string, string, string][] = [
         [100, '①', t('sonne'), `${t('ein')} ≥ ${num(V.EinW)} W · ${num(V.EinMin)} min`, `${t('aus')} < ${num(V.AusW)} W · ${num(V.AusMin)} min`],
         [350, '②', t('akku'), `Start ≥ ${num(V.SocStart)} %`, `Stop < ${num(V.SocStop)} %`],
-        [550, '③', t('zeitplan'), always ? t('auchAusserhalb') : t('nurImFenster'), ''],
-        [800, '④', t('raum'), '', ''],
+        // ③ Raum & Zeitplan: die Uhr des Zeitplans steht im Haus
+        [800, '③', t('raumZeitplan'), always ? t('auchAusserhalb') : t('nurImFenster'), ''],
     ];
     return (
         <svg
-            viewBox="0 0 960 236"
+            viewBox="0 0 960 252"
             role="img"
             aria-label={t('schemaAria')}
         >
@@ -442,9 +442,8 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
                     d="M160 100H302"
                     markerEnd="url(#fk-ue-ah)"
                 />
-                <path d="M398 100H520" />
                 <path
-                    d="M580 100H722"
+                    d="M398 100H722"
                     markerEnd="url(#fk-ue-ah)"
                 />
             </g>
@@ -542,25 +541,6 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
             >
                 {`${t('max')} ${num(V.MaxAusgangW)} W`}
             </text>
-            {/* Zeitplan-Tor */}
-            <circle
-                cx="550"
-                cy="100"
-                r="28"
-                fill={F.paper}
-                stroke={F.text}
-                strokeWidth="2"
-                strokeDasharray={always ? '4 4' : undefined}
-                opacity={always ? 0.45 : undefined}
-            />
-            <path
-                d="M550 82v18l12 8"
-                fill="none"
-                stroke={F.text}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                opacity={always ? 0.45 : undefined}
-            />
             {/* Haus + Innengerät */}
             <path
                 d="M728 84L800 30l72 54"
@@ -569,6 +549,25 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
                 strokeWidth="2.5"
                 strokeLinejoin="round"
                 strokeLinecap="round"
+            />
+            {/* Uhr des Zeitplans im Dach: gestrichelt, wenn der Überschuss auch außerhalb des Zeitplans startet */}
+            <circle
+                cx="800"
+                cy="63"
+                r="13"
+                fill={F.paper}
+                stroke={F.text}
+                strokeWidth="2"
+                strokeDasharray={always ? '4 3' : undefined}
+                opacity={always ? 0.5 : undefined}
+            />
+            <path
+                d="M800 55v8l6 4"
+                fill="none"
+                stroke={F.text}
+                strokeWidth="2"
+                strokeLinecap="round"
+                opacity={always ? 0.5 : undefined}
             />
             <rect
                 x="742"
@@ -639,7 +638,7 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
             ))}
             <text
                 x="800"
-                y="197"
+                y="213"
                 textAnchor="middle"
                 style={{ fill: F.heat }}
             >
@@ -647,7 +646,7 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
             </text>
             <text
                 x="800"
-                y="213"
+                y="229"
                 textAnchor="middle"
                 style={{ fill: F.cool }}
             >
@@ -655,11 +654,11 @@ function Schema(props: { c: Kontext }): React.JSX.Element {
             </text>
             <text
                 x="480"
-                y="232"
+                y="248"
                 textAnchor="middle"
                 className="s d"
             >
-                {`${t('startWenn')} → ④ ${B === 'zusatz' ? t('wirkZusatz') : B === 'selbst' ? t('wirkSelbst') : t('wirkNurPv')}`}
+                {`${t('startWenn')} → ③ ${B === 'zusatz' ? t('wirkZusatz') : B === 'selbst' ? t('wirkSelbst') : t('wirkNurPv')}`}
             </text>
         </svg>
     );
@@ -1422,14 +1421,481 @@ function Gruppenkopf(props: { c: Kontext; g: string }): React.JSX.Element {
     );
 }
 
-export type Teil = 'kopf' | 'gruppe' | 'pv' | 'soc' | 'ausgang' | 'warnung' | 'zeitplan' | 'raum' | 'unter' | 'regler' | 'tage';
+// ---------------------------------------------------------------- Datenquellen, Geräte, „Gerade jetzt“ (1.2.7)
+
+/** sendTo an die Instanz; lehnt ab bei {error}, fehlender Antwort oder nach 15 s. */
+export type Senden = (befehl: string, nachricht: Record<string, unknown>) => Promise<any>;
+
+/** Fragt alle 20 s (und bei geänderter Nachricht) - nur solange die Instanz läuft. */
+function useAbfrage<T>(
+    senden: Senden | null | undefined,
+    befehl: string,
+    nachricht: Record<string, unknown>,
+    aktiv = true,
+): T | null {
+    const [antwort, setAntwort] = useState<T | null>(null);
+    const text = JSON.stringify(nachricht);
+    useEffect(() => {
+        if (!senden || !aktiv) {
+            setAntwort(null);
+            return undefined;
+        }
+        let lebt = true;
+        const holen = (): void => {
+            senden(befehl, JSON.parse(text))
+                .then(a => lebt && setAntwort(a as T))
+                .catch(() => lebt && setAntwort(null));
+        };
+        holen();
+        const takt = setInterval(holen, 20000);
+        return () => {
+            lebt = false;
+            clearInterval(takt);
+        };
+    }, [senden, befehl, text, aktiv]);
+    return antwort;
+}
+
+/** Ein Gerät aus „regelUebersicht“ (lib/zeitplaene.js uebersicht) - nur die hier gebrauchten Felder. */
+export interface GeraetStand {
+    id: string;
+    name: string;
+    raum: number | null;
+    raumQuelle?: string;
+    aussen: number | null;
+    aussenMittel?: number | null;
+    verbrauchW?: number | null;
+    planAktiv?: boolean;
+    stufe?: string;
+}
+
+type Einheit = 'W' | '%' | 'ts';
+type Chip = 'pflicht' | 'optional' | 'stattPv' | 'geschrieben';
+interface Quelle {
+    name: Schluessel;
+    chip: Chip | null;
+    attr: string;
+    einheit: Einheit | null;
+    zweck: (c: Kontext) => string;
+    leer: ((c: Kontext) => string) | null;
+}
+/** Die Datenquellen des Solarüberschusses (Schlüssel = `feld` im Schema). Zweck-Texte nach lib/regel/ueberschuss.js. */
+const QUELLEN: Record<string, Quelle> = {
+    Pv: {
+        name: 'qPv',
+        chip: 'pflicht',
+        attr: 'PvId',
+        einheit: 'W',
+        zweck: c => c.t('zPv', c.num(c.V.EinW), c.num(c.V.AusW)),
+        leer: c => c.t('zPvLeer'),
+    },
+    Ueberschuss: {
+        name: 'qEinspeisung',
+        chip: 'stattPv',
+        attr: 'UeberschussId',
+        einheit: 'W',
+        zweck: c => c.t('zEinspeisung'),
+        leer: c => c.t('zEinspeisungLeer'),
+    },
+    Soc: {
+        name: 'qSoc',
+        chip: 'pflicht',
+        attr: 'SocId',
+        einheit: '%',
+        zweck: c => c.t('zSoc', c.num(c.V.SocStart), c.num(c.V.SocStop), c.num(c.V.SocSperre), c.num(c.V.SocFrei)),
+        leer: c => c.t('zSocLeer', c.num(c.V.MaxAlterS)),
+    },
+    AkkuLeistung: {
+        name: 'qAkkuL',
+        chip: 'optional',
+        attr: 'AkkuLeistungId',
+        einheit: 'W',
+        zweck: c => c.t('zAkkuL'),
+        leer: c => c.t('zAkkuLLeer', c.num(c.V.VollHalteMin)),
+    },
+    Packs: {
+        name: 'qPacks',
+        chip: 'optional',
+        attr: 'PackSocIds',
+        einheit: '%',
+        zweck: c => c.t('zPacks', c.num(c.V.SpreizungMax)),
+        leer: c => c.t('zPacksLeer'),
+    },
+    Zeit: {
+        name: 'qZeit',
+        chip: 'optional',
+        attr: 'ZeitId',
+        einheit: 'ts',
+        zweck: c => c.t('zZeit'),
+        leer: c => c.t('zZeitLeer'),
+    },
+    AusgangSoll: {
+        name: 'qAusgangSoll',
+        chip: 'geschrieben',
+        attr: 'AusgangSollId',
+        einheit: 'W',
+        zweck: c => c.t('zAusgangSoll'),
+        leer: c => c.t('zAusgangSollLeer'),
+    },
+    Ausgang: {
+        name: 'qAusgangIst',
+        chip: 'optional',
+        attr: 'AusgangId',
+        einheit: 'W',
+        zweck: c => c.t('zAusgangIst'),
+        leer: c => c.t('zAusgangIstLeer'),
+    },
+    Max: {
+        name: 'qMax',
+        chip: null,
+        attr: '',
+        einheit: null,
+        zweck: c => c.t('zMax', c.num(c.V.MaxAusgangW)),
+        leer: null,
+    },
+};
+const CHIP_TEXT: Record<Chip, Schluessel> = {
+    pflicht: 'cPflicht',
+    optional: 'cOptional',
+    stattPv: 'cStattPv',
+    geschrieben: 'cGeschrieben',
+};
+
+/** "12 s", "3 min", "2 h" */
+function alterText(ms: number): string {
+    const sek = Math.max(0, Math.round(ms / 1000));
+    if (sek < 90) {
+        return `${sek} s`;
+    }
+    if (sek < 5400) {
+        return `${Math.round(sek / 60)} min`;
+    }
+    return `${Math.round(sek / 3600)} h`;
+}
+
+interface Messwert {
+    id: string;
+    gibtEs: boolean;
+    wert: number | null;
+    roh: string | null;
+    ts: number | null;
+}
+
+/** Live-Wert einer Datenquelle: Zahl mit Einheit und Alter - oder klar gesagt, was fehlt. */
+function LiveWert(props: {
+    c: Kontext;
+    q: Quelle;
+    ids: string;
+    alive: boolean;
+    senden?: Senden | null;
+}): React.JSX.Element {
+    const { c, q } = props;
+    const leer = !props.ids.trim();
+    const antwort = useAbfrage<{ werte?: Record<string, Messwert[]>; jetzt?: number }>(
+        props.senden,
+        'ueberschussQuellen',
+        { ids: { q: props.ids } },
+        props.alive && !leer,
+    );
+    if (leer) {
+        return <span className="lw aus">{c.t('wNichtBelegt')}</span>;
+    }
+    if (!props.alive || !props.senden) {
+        return <span className="lw aus">{c.t('wInstanzAus')}</span>;
+    }
+    const liste = antwort && antwort.werte && Array.isArray(antwort.werte.q) ? antwort.werte.q : null;
+    if (!liste) {
+        return <span className="lw aus">…</span>;
+    }
+    const jetzt = Number(antwort?.jetzt) || Date.now();
+    return (
+        <>
+            {liste.map(m => {
+                if (!m.gibtEs) {
+                    return (
+                        <span
+                            key={m.id}
+                            className="lw bad"
+                            title={m.id}
+                        >
+                            {`✗ ${c.t('wFehlt')}`}
+                        </span>
+                    );
+                }
+                if (m.wert === null) {
+                    return (
+                        <span
+                            key={m.id}
+                            className="lw warn"
+                            title={m.id}
+                        >
+                            {m.roh === null ? c.t('wKeinWert') : c.t('wKeineZahl', m.roh)}
+                        </span>
+                    );
+                }
+                const alt = m.ts !== null ? jetzt - m.ts : null;
+                const zuAlt = q.einheit !== 'ts' && alt !== null && alt > Number(c.V.MaxAlterS) * 1000;
+                let wert: string;
+                if (q.einheit === 'ts') {
+                    const ms = m.wert > 1e12 ? m.wert : m.wert * 1000;
+                    wert = new Date(ms).toLocaleString(c.sprache);
+                } else {
+                    wert = `${c.num(Math.round(m.wert * 10) / 10)} ${q.einheit === '%' ? '%' : 'W'}`;
+                }
+                return (
+                    <span
+                        key={m.id}
+                        className={`lw${zuAlt ? ' warn' : ''}`}
+                        title={m.id}
+                    >
+                        <b>{wert}</b>
+                        {alt !== null ? (
+                            <i>{zuAlt ? c.t('wAlt', c.num(c.V.MaxAlterS)) : c.t('wVor', alterText(alt))}</i>
+                        ) : null}
+                    </span>
+                );
+            })}
+        </>
+    );
+}
+
+/** Spalte links in einer Zeile der Datenquellen: Name und Kennzeichen (Pflicht, optional, …). */
+function QuelleKopf(props: { c: Kontext; feld: string }): React.JSX.Element | null {
+    const q = QUELLEN[props.feld];
+    if (!q) {
+        return null;
+    }
+    return (
+        <div className="qk">
+            <b>{props.c.t(q.name)}</b>
+            {q.chip ? <span className={`chip ${q.chip}`}>{props.c.t(CHIP_TEXT[q.chip])}</span> : null}
+        </div>
+    );
+}
+
+/** Spalte rechts: Live-Wert und wofür der Wert gebraucht wird (und was ohne ihn passiert). */
+function QuelleInfo(props: {
+    c: Kontext;
+    feld: string;
+    data: Record<string, unknown>;
+    alive: boolean;
+    senden?: Senden | null;
+}): React.JSX.Element | null {
+    const { c } = props;
+    const q = QUELLEN[props.feld];
+    if (!q) {
+        return null;
+    }
+    const ids = q.attr ? String(props.data[PRAEFIX + q.attr] ?? '') : '';
+    return (
+        <div className={`qi${q.attr ? '' : ' ohneWert'}`}>
+            {q.attr ? (
+                <div className="qw">
+                    <LiveWert
+                        c={c}
+                        q={q}
+                        ids={ids}
+                        alive={props.alive}
+                        senden={props.senden}
+                    />
+                </div>
+            ) : null}
+            <div className="qz">
+                {q.zweck(c)}
+                {q.leer ? <small>{q.leer(c)}</small> : null}
+            </div>
+        </div>
+    );
+}
+
+const GRUPPEN_ZEICHEN: Record<string, string> = { sonne: '☀', akku: '🔋', wr: '⚡', geraete: '🏠' };
+const GRUPPEN_TEXT: Record<string, Schluessel> = { sonne: 'qgSonne', akku: 'qgAkku', wr: 'qgWr', geraete: 'qgGeraete' };
+
+/** Band über einer Gruppe der Datenquellen; beim Wechselrichter mit dem Schalter „Ausgang steuern“. */
+function QuellGruppe(props: { c: Kontext; gruppe: string }): React.JSX.Element {
+    const { c, gruppe } = props;
+    const art = gruppe === 'wr' ? 'cSchreibt' : gruppe === 'geraete' ? 'cNichts' : 'cLiest';
+    return (
+        <div className={`qg qg-${gruppe}`}>
+            <span
+                className="qgz"
+                aria-hidden="true"
+            >
+                {GRUPPEN_ZEICHEN[gruppe] || ''}
+            </span>
+            <b>{c.t(GRUPPEN_TEXT[gruppe] || 'qgSonne')}</b>
+            <span className={`chip ${gruppe === 'wr' ? 'geschrieben' : 'liest'}`}>{c.t(art)}</span>
+            {gruppe === 'wr' ? (
+                <span className="qgs">
+                    <Schalter
+                        c={c}
+                        k="AusgangSteuern"
+                        label={c.t('ausgangSteuern')}
+                    />
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
+const zahlOder = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+
+/** „Kommt aus den Geräten“: Raumtemperatur, Zeitplan-Fenster, Außentemperatur und Verbrauch je Gerät - nur Anzeige. */
+function GeraeteZeilen(props: { c: Kontext; geraete: GeraetStand[] | null; alive: boolean }): React.JSX.Element {
+    const { c } = props;
+    const grad = (n: number): string => `${c.num(Math.round(n * 10) / 10)} °C`;
+    const liste = props.geraete || [];
+    const reiter = c.t('reiterRaeume');
+    const auch = c.V.BeiPlanAus === true && c.V.Betrieb !== 'zusatz';
+    const zeile = (titel: Schluessel, werte: React.ReactNode, zweck: string, klein: string): React.JSX.Element => (
+        <div className="gz">
+            <div className="qk">
+                <b>{c.t(titel)}</b>
+            </div>
+            <div className="gw">{werte}</div>
+            <div className="qz">
+                {zweck}
+                {klein ? <small>{klein}</small> : null}
+            </div>
+        </div>
+    );
+    const jeGeraet = (inhalt: (g: GeraetStand) => string): React.ReactNode =>
+        !props.alive ? (
+            <span className="lw aus">{c.t('dGeraeteAus')}</span>
+        ) : (
+            liste.map(g => (
+                <div key={g.id}>
+                    <b>{`${g.name}: `}</b>
+                    {inhalt(g)}
+                </div>
+            ))
+        );
+    return (
+        <div className="gzs">
+            {zeile(
+                'dRaum',
+                jeGeraet(g => (zahlOder(g.raum) ? `${grad(g.raum)} · ${g.raumQuelle || '–'}` : c.t('dKeinWert'))),
+                c.t('dRaumZweck', c.num(c.V.HeizenBisRaum), c.num(c.V.KuehlenAbRaum)),
+                c.t('dAendern', reiter),
+            )}
+            {zeile(
+                'dPlan',
+                jeGeraet(g => (g.planAktiv ? c.t('dPlanAn', g.stufe || '–') : c.t('dPlanAus'))),
+                auch ? c.t('dPlanZweckAuch') : c.t('dPlanZweck'),
+                c.t('dAendern', reiter),
+            )}
+            {zeile(
+                'dAussen',
+                jeGeraet(
+                    g =>
+                        `${zahlOder(g.aussen) ? c.t('dAussenWert', grad(g.aussen), zahlOder(g.aussenMittel) ? grad(g.aussenMittel) : '–') : c.t('dKeinWert')} · ${
+                            zahlOder(g.verbrauchW) ? `${c.num(Math.round(g.verbrauchW))} W` : '–'
+                        }`,
+                ),
+                c.t('dAussenZweck', c.num(c.V.HeizenBisAussen), c.num(c.V.KuehlenAbAussen)),
+                '',
+            )}
+        </div>
+    );
+}
+
+/** „Gerade jetzt“ neben den Bildern von Sonne und Akku. */
+function Jetzt(props: {
+    c: Kontext;
+    art: string;
+    data: Record<string, unknown>;
+    alive: boolean;
+    senden?: Senden | null;
+}): React.JSX.Element {
+    const { c } = props;
+    const pv = String(props.data[`${PRAEFIX}PvId`] ?? '').trim();
+    const einsp = String(props.data[`${PRAEFIX}UeberschussId`] ?? '').trim();
+    const soc = String(props.data[`${PRAEFIX}SocId`] ?? '').trim();
+    const ids: Record<string, string> = props.art === 'soc' ? { soc } : { pv, einsp };
+    const leer = !Object.values(ids).some(Boolean);
+    const antwort = useAbfrage<{ werte?: Record<string, Messwert[]>; jetzt?: number }>(
+        props.senden,
+        'ueberschussQuellen',
+        { ids },
+        props.alive && !leer,
+    );
+    const erster = (k: string): Messwert | null => {
+        const l = antwort && antwort.werte && antwort.werte[k];
+        return Array.isArray(l) && l.length && l[0].gibtEs && l[0].wert !== null ? l[0] : null;
+    };
+    let gross = '–';
+    let klein = '';
+    if (leer) {
+        klein = c.t('wNichtBelegt');
+    } else if (!props.alive || !props.senden) {
+        klein = c.t('wInstanzAus');
+    } else if (props.art === 'soc') {
+        const m = erster('soc');
+        if (m && m.wert !== null) {
+            const w = m.wert;
+            gross = `${c.num(Math.round(w))} %`;
+            klein =
+                w < c.V.SocSperre
+                    ? c.t('jBandSperre')
+                    : w < c.V.SocStop
+                      ? c.t('jBandStop')
+                      : w < c.V.SocStart
+                        ? c.t('jBandHalten')
+                        : c.t('jBandStart');
+        }
+    } else {
+        // wie die Regelung: die Einspeisung zählt anstelle der PV-Leistung, wenn sie belegt ist
+        const e = erster('einsp');
+        const m = e || erster('pv');
+        if (m && m.wert !== null) {
+            gross = `${c.num(Math.round(m.wert))} W`;
+            const stand =
+                m.wert >= c.V.EinW ? c.t('jPvUeber') : m.wert < c.V.AusW ? c.t('jPvUnter') : c.t('jPvZwischen');
+            klein = e ? `${stand} · ${c.t('jQuelleEinspeisung')}` : stand;
+        }
+    }
+    return (
+        <div className="jetzt">
+            <label>{c.t('jTitel')}</label>
+            <div className="jg">{gross}</div>
+            <div className="h">{klein}</div>
+        </div>
+    );
+}
+
+export type Teil =
+    | 'kopf'
+    | 'gruppe'
+    | 'pv'
+    | 'soc'
+    | 'warnung'
+    | 'raumzeitplan'
+    | 'unter'
+    | 'regler'
+    | 'tage'
+    | 'quellenKopf'
+    | 'quellgruppe'
+    | 'quelle'
+    | 'geraete'
+    | 'jetzt';
+
+/** Teile, die auch bei ausgeschaltetem Modus bedienbar bleiben (Datenquellen vorbereiten). */
+const IMMER_BEDIENBAR: Teil[] = ['kopf', 'quellenKopf', 'quellgruppe', 'quelle', 'geraete', 'warnung'];
 
 export interface AnsichtProps {
     teil: Teil;
     /** Gruppe (gruppe, unter) */
     gruppe?: string;
-    /** Feld (regler) */
+    /** Feld (regler, quelle) */
     feld?: string;
+    /** Spalte einer Datenquelle: 'kopf' (Name, Kennzeichen) oder 'info' (Live-Wert, Zweck); bei „jetzt“: 'pv' | 'soc' */
+    art?: string;
+    /** Regler auch bei ausgeschaltetem Modus bedienbar (steht bei den Datenquellen) */
+    vorbereiten?: boolean;
+    /** Instanz läuft (Live-Werte) */
+    alive?: boolean;
+    /** sendTo an die Instanz (Live-Werte); fehlt im Prüfstand */
+    senden?: Senden | null;
     /** Formulardaten */
     data: Record<string, unknown>;
     sprache: string;
@@ -1515,7 +1981,17 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
         setTimeout(() => marken.current.get(e.k)?.focus({ preventScroll: true }), 0);
     };
     const aus = V.Aktiv !== true;
-    const gedimmt = aus && props.teil !== 'kopf';
+    const gedimmt = aus && !IMMER_BEDIENBAR.includes(props.teil) && !(props.teil === 'regler' && props.vorbereiten);
+    const alive = props.alive === true;
+    // Geräte (Raumsensor, Zeitplan, Außen, Verbrauch) für „Kommt aus den Geräten“ und Schritt ③
+    const mitGeraeten = props.teil === 'geraete' || props.teil === 'raumzeitplan';
+    const uebersicht = useAbfrage<{ geraete?: GeraetStand[] }>(
+        props.senden,
+        'regelUebersicht',
+        {},
+        alive && mitGeraeten,
+    );
+    const geraete = uebersicht && Array.isArray(uebersicht.geraete) ? uebersicht.geraete : null;
 
     let inhalt: React.ReactNode = null;
     const box = (name: string, kind: React.ReactNode): React.JSX.Element => <div data-box={name}>{kind}</div>;
@@ -1556,60 +2032,25 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
         case 'soc':
             inhalt = box('soc', <SocBild c={c} />);
             break;
-        case 'ausgang':
-            inhalt = (
-                <div style={{ padding: '6px 0 0' }}>
-                    <Schalter
-                        c={c}
-                        k="AusgangSteuern"
-                        label={c.t('ausgangSteuern')}
-                    />
-                    <div
-                        className="hint"
-                        style={{ marginLeft: 44 }}
-                    >
-                        {c.t('ausgangHinweis', num(V.MaxAusgangW))}
-                    </div>
-                </div>
-            );
-            break;
         case 'warnung':
             inhalt = V.AusgangSteuern ? <div className="warnb">{c.t('warnung')}</div> : null;
             break;
-        case 'zeitplan':
+        case 'raumzeitplan': {
+            // ③ Raum & Zeitplan: Wirkung (Kacheln), „Auch außerhalb des Zeitplans“ (nur wo es wirkt), Raumbild
+            const sensoren = (geraete || [])
+                .map(
+                    g =>
+                        `${g.name}: ${g.raumQuelle || '–'}${zahlOder(g.raum) ? `, ${num(Math.round(g.raum * 10) / 10)}\u00a0°C` : ''}`,
+                )
+                .join(' · ');
             inhalt = (
                 <div className="grp">
                     <Gruppenkopf
                         c={c}
                         g="3"
                     />
-                    <div
-                        className={V.Betrieb === 'zusatz' ? 'off' : ''}
-                        style={{ padding: '6px 0' }}
-                    >
-                        <Schalter
-                            c={c}
-                            k="BeiPlanAus"
-                            label={c.t('beiPlanAus')}
-                            gesperrt={V.Betrieb === 'zusatz'}
-                        />
-                        <div
-                            className="hint"
-                            style={{ marginLeft: 44 }}
-                        >
-                            {c.t('beiPlanAusHinweis')}
-                        </div>
-                    </div>
-                </div>
-            );
-            break;
-        case 'raum':
-            inhalt = (
-                <div className="grp">
-                    <Gruppenkopf
-                        c={c}
-                        g="4"
-                    />
+                    <div className="intro">{c.t('rzIntro')}</div>
+                    <div className="sub">{c.t('rz1')}</div>
                     <div
                         className="tiles"
                         role="radiogroup"
@@ -1635,8 +2076,82 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
                         ))}
                     </div>
                     <div className="hint">{c.t('tileHinweis')}</div>
+                    {V.Betrieb !== 'zusatz' ? (
+                        <div className="planaus">
+                            <Schalter
+                                c={c}
+                                k="BeiPlanAus"
+                                label={c.t('beiPlanAus')}
+                            />
+                            <div className="hint">{c.t('beiPlanAusHinweis')}</div>
+                        </div>
+                    ) : null}
+                    <div className="sub">{c.t('rz2')}</div>
                     <div className="raumrahmen">{box('raum', <RaumBild c={c} />)}</div>
+                    <div className="hint">{c.t('ziehHinweis')}</div>
+                    <div className="sensorzeile">
+                        {alive && geraete && geraete.length
+                            ? c.t('rzSensor', sensoren, c.t('reiterRaeume'))
+                            : c.t('rzSensorAus', c.t('reiterRaeume'))}
+                    </div>
                 </div>
+            );
+            break;
+        }
+        case 'quellenKopf':
+            inhalt = (
+                <div className="grp">
+                    <div className="gh">
+                        {c.t('qTitel')}
+                        <em>{c.t('qUnter')}</em>
+                    </div>
+                    <div className="intro">{c.t('qIntro')}</div>
+                </div>
+            );
+            break;
+        case 'quellgruppe':
+            inhalt = (
+                <QuellGruppe
+                    c={c}
+                    gruppe={props.gruppe || 'sonne'}
+                />
+            );
+            break;
+        case 'quelle':
+            inhalt =
+                props.art === 'info' ? (
+                    <QuelleInfo
+                        c={c}
+                        feld={props.feld || ''}
+                        data={props.data}
+                        alive={alive}
+                        senden={props.senden}
+                    />
+                ) : (
+                    <QuelleKopf
+                        c={c}
+                        feld={props.feld || ''}
+                    />
+                );
+            break;
+        case 'geraete':
+            inhalt = (
+                <GeraeteZeilen
+                    c={c}
+                    geraete={geraete}
+                    alive={alive}
+                />
+            );
+            break;
+        case 'jetzt':
+            inhalt = (
+                <Jetzt
+                    c={c}
+                    art={props.art || 'pv'}
+                    data={props.data}
+                    alive={alive}
+                    senden={props.senden}
+                />
             );
             break;
         case 'unter':
@@ -1790,6 +2305,85 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
                 },
                 '& .wd button.on': { background: F.pri, borderColor: F.pri, color: '#fff' },
                 '& .wd button:focus-visible': { outline: `2px solid ${F.pri}`, outlineOffset: '2px' },
+                '& .intro': { fontSize: 13, color: F.dim, m: '6px 0 4px', maxWidth: 980 },
+                '& .planaus': {
+                    mt: '10px',
+                    p: '6px 10px',
+                    borderLeft: `3px solid ${F.pri}`,
+                    background: `color-mix(in srgb, ${F.pri} 6%, transparent)`,
+                },
+                '& .planaus .hint': { ml: '44px' },
+                '& .sensorzeile': {
+                    mt: '10px',
+                    p: '8px 12px',
+                    border: `1px solid ${F.div}`,
+                    borderRadius: '6px',
+                    fontSize: 13,
+                    color: F.dim,
+                },
+                '& .chip': {
+                    display: 'inline-block',
+                    fontSize: 11,
+                    lineHeight: '16px',
+                    p: '0 7px',
+                    borderRadius: '9px',
+                    border: `1px solid ${F.div}`,
+                    color: F.dim,
+                    whiteSpace: 'nowrap',
+                },
+                '& .chip.pflicht': { borderColor: F.bad, color: F.bad },
+                '& .chip.geschrieben': { borderColor: F.warn, color: F.warn },
+                '& .chip.liest': { borderColor: F.ok, color: F.ok },
+                '& .qg': {
+                    display: 'flex',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                    mt: '12px',
+                    p: '5px 10px',
+                    borderRadius: '4px',
+                    background: `color-mix(in srgb, ${F.pri} 8%, transparent)`,
+                    fontSize: 13,
+                    textTransform: 'uppercase',
+                    letterSpacing: '.04em',
+                },
+                '& .qg .chip, & .qg .qgs': { textTransform: 'none', letterSpacing: 0 },
+                '& .qg .qgs': { ml: 'auto' },
+                '& .qgz': { fontSize: 15 },
+                '& .qk': { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px', pt: '10px' },
+                '& .qk b': { fontWeight: 500 },
+                '& .qi': {
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(90px, 1fr) minmax(0, 3fr)',
+                    gap: '12px',
+                    pt: '6px',
+                },
+                '& .qi.ohneWert': { gridTemplateColumns: 'minmax(0, 1fr)' },
+                '@media (max-width: 900px)': { '& .qi, & .gz': { gridTemplateColumns: 'minmax(0, 1fr)' } },
+                '& .qw': { display: 'flex', flexDirection: 'column', gap: '2px', pt: '6px' },
+                '& .lw': { display: 'flex', flexDirection: 'column', fontSize: 13, overflowWrap: 'anywhere' },
+                '& .lw b': { fontWeight: 600, fontSize: 15 },
+                '& .lw i': { fontStyle: 'normal', fontSize: 11, color: F.faint },
+                '& .lw.aus': { color: F.faint, fontSize: 12 },
+                '& .lw.bad': { color: F.bad },
+                '& .lw.warn, & .lw.warn i': { color: F.warn },
+                '& .qz': { fontSize: 13, color: F.text, lineHeight: 1.45 },
+                '& .qz small': { display: 'block', fontSize: '11.5px', color: F.dim, mt: '2px' },
+                '& .gzs': { display: 'flex', flexDirection: 'column' },
+                '& .gz': {
+                    display: 'grid',
+                    gridTemplateColumns: 'minmax(120px, 2fr) minmax(0, 4fr) minmax(0, 6fr)',
+                    gap: '12px',
+                    p: '6px 0 10px',
+                    borderBottom: `1px solid ${F.div}`,
+                },
+                '& .gz .qk': { pt: '2px' },
+                '& .gw': { fontSize: 13 },
+                '& .gw b': { fontWeight: 500 },
+                '& .jetzt': { border: `1px solid ${F.div}`, borderRadius: '6px', p: '8px 12px', mt: '10px' },
+                '& .jetzt label': { display: 'block', fontSize: '11.5px', color: F.dim },
+                '& .jetzt .jg': { fontSize: 22, fontWeight: 500, lineHeight: 1.3 },
+                '& .jetzt .h': { fontSize: 12, color: F.dim },
                 '& .warnb': {
                     mt: '8px',
                     border: '1px solid #d98a00',
@@ -1848,6 +2442,38 @@ class Ueberschuss extends ConfigGeneric<ConfigGenericProps, ConfigGenericState> 
         void this.onChange(attr, wert);
     };
 
+    /** sendTo mit Zeitgrenze (nur lesende Befehle: regelUebersicht, ueberschussQuellen) */
+    sendenFn: Senden | null = null;
+    sendenFuer: unknown = null;
+    senden(): Senden | null {
+        const socket = this.props.oContext?.socket;
+        if (!socket || typeof socket.sendTo !== 'function') {
+            return null;
+        }
+        if (this.sendenFuer !== socket || !this.sendenFn) {
+            const ziel = `${this.props.oContext.adapterName}.${this.props.oContext.instance}`;
+            this.sendenFuer = socket;
+            this.sendenFn = (befehl, nachricht) =>
+                new Promise((fertig, abgelehnt) => {
+                    const uhr = setTimeout(() => abgelehnt(new Error('timeout')), 15000);
+                    Promise.resolve(socket.sendTo(ziel, befehl, nachricht))
+                        .then((a: any) => {
+                            clearTimeout(uhr);
+                            if (a === null || a === undefined || (typeof a === 'object' && a.error)) {
+                                abgelehnt(new Error(String((a && a.error) || 'no answer')));
+                            } else {
+                                fertig(a);
+                            }
+                        })
+                        .catch((e: unknown) => {
+                            clearTimeout(uhr);
+                            abgelehnt(e instanceof Error ? e : new Error(String(e)));
+                        });
+                });
+        }
+        return this.sendenFn;
+    }
+
     renderItem(): React.JSX.Element {
         const schema = ((this.props.schema || {}) as Record<string, any>).custom || {};
         const palette = this.props.oContext?.theme?.palette;
@@ -1856,11 +2482,15 @@ class Ueberschuss extends ConfigGeneric<ConfigGenericProps, ConfigGenericState> 
                 teil={schema.teil as Teil}
                 gruppe={schema.gruppe}
                 feld={schema.feld}
+                art={schema.art}
+                vorbereiten={schema.vorbereiten === true}
                 data={(this.props.data || {}) as Record<string, unknown>}
                 sprache={I18n.getLanguage()}
                 dunkel={(this.props.oContext?.themeType || palette?.mode) === 'dark'}
                 palette={palette}
                 onWert={this.onWert}
+                alive={!!this.props.alive}
+                senden={this.senden()}
             />
         );
     }

@@ -111,13 +111,18 @@ class Geraete extends ConfigGeneric<ConfigGenericProps, Zustand> {
     datei = React.createRef<HTMLInputElement>();
 
     /** Angaben unter `custom` des Schemas (direkt am Eintrag werden sie ebenfalls verstanden) */
-    angaben(): { items: Feld[]; titleAttr: string; zusatzFelder: string[] } {
+    angaben(): { items: Feld[]; titleAttr: string; zusatzFelder: string[]; zusatzVorgaben: Record<string, unknown> } {
         const roh = (this.props.schema || {}) as unknown as Record<string, unknown>;
         const a = { ...roh, ...((roh.custom as Record<string, unknown>) || {}) };
         return {
             items: Array.isArray(a.items) ? (a.items as Feld[]) : [],
             // Felder der Zeile ohne Feld in der Karte (z. B. `stufen`: bearbeitet im Reiter "Zeitplaene")
             zusatzFelder: Array.isArray(a.zusatzFelder) ? (a.zusatzFelder as unknown[]).map(String) : [],
+            // Vorgaben einer neuen Zeile fuer Felder, die in einem anderen Reiter stehen (Raumsensor, Frostschutz)
+            zusatzVorgaben:
+                a.zusatzVorgaben && typeof a.zusatzVorgaben === 'object' && !Array.isArray(a.zusatzVorgaben)
+                    ? (a.zusatzVorgaben as Record<string, unknown>)
+                    : {},
             titleAttr: typeof a.titleAttr === 'string' && a.titleAttr ? a.titleAttr : 'geraet',
         };
     }
@@ -266,7 +271,7 @@ class Geraete extends ConfigGeneric<ConfigGenericProps, Zustand> {
 
     hinzufuegen = (): void => {
         const zeilen = kopie(this.state.zeilen || []);
-        const neu: Zeile = {};
+        const neu: Zeile = { ...kopie(this.angaben().zusatzVorgaben) };
         for (const feld of this.angaben().items) {
             if (feld.attr) {
                 neu[feld.attr] = feld.default ?? null;

@@ -26,11 +26,12 @@ import {
     useMediaQuery,
 } from '@mui/material';
 import { I18n } from '@iobroker/gui-components';
-import { ConfigGeneric, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
+import { ConfigGeneric, ConfigPanel, type ConfigGenericProps, type ConfigGenericState } from '@iobroker/json-config';
 
 import Werkzeugleiste from './Werkzeugleiste';
-import { StufenAnsicht } from './Stufen';
+import { StufenAnsicht, zahl } from './Stufen';
 import { text as uebersetzt, TEXTE, type Schluessel } from './Zeitplaene.texte';
+import { t as ueText } from './Ueberschuss.texte';
 
 export interface Stufe {
     id: string;
@@ -83,6 +84,18 @@ export interface PlanListe {
     /** Werksplan mit den Stufen der Vorlage, vom Adapter gerechnet */
     werksplan?: { week?: string; woche?: Balken[][] };
 }
+/** Raum und Anlage je Geraet aus "regelUebersicht" (lib/zeitplaene.js uebersicht) - nur Anzeige */
+export interface RaumStand {
+    id: string;
+    raum: number | null;
+    raumQuelle?: string;
+    anlageSoll?: number | null;
+    korrektur?: number | null;
+    an?: boolean;
+    ueAktiv?: boolean;
+}
+/** Felder einer Geraetezeile (regelGeraete), gezeichnet vom Admin (ConfigPanel) - Raumsensor bzw. Schutz */
+export type FelderZeichnen = (geraet: { id: string; name: string }, art: 'raum' | 'schutz') => React.ReactNode;
 /** Befehl an den Adapter; lehnt mit Error(Text) ab bei {error}, fehlender Antwort oder Zeitablauf. */
 export type Senden = (befehl: string, nachricht: Record<string, unknown>) => Promise<any>;
 
@@ -509,6 +522,10 @@ export interface AnsichtProps {
     onStufenFehler?: (id: string, meldung: string) => void;
     /** Farben des Admin-Themas fuer die Stufenkarten */
     farben?: { flaeche: string; fokus: string; fehler: string };
+    /** Raumsensor und Frostschutz der Anlage (Felder ihrer Zeile in regelGeraete); ohne: keine Bloecke */
+    felder?: FelderZeichnen;
+    /** Formularwerte des Solarueberschusses (regelUeberschussAktiv, regelUeberschussBetrieb) */
+    ueberschuss?: { aktiv: boolean; betrieb: string };
     /** Instanz laeuft */
     alive: boolean;
     senden: Senden | null;
@@ -520,6 +537,7 @@ export interface AnsichtProps {
 export function ZeitplaeneAnsicht(props: AnsichtProps): React.JSX.Element {
     const { senden, alive, dunkel } = props;
     const [liste, setListe] = useState<PlanListe | null>(null);
+    const [raeume, setRaeume] = useState<Record<string, RaumStand>>({});
     const [ladeFehler, setLadeFehler] = useState('');
     const [fehler, setFehler] = useState<Record<string, string>>({});
     const [arbeitet, setArbeitet] = useState<Record<string, boolean>>({});
@@ -597,6 +615,14 @@ export function ZeitplaeneAnsicht(props: AnsichtProps): React.JSX.Element {
                 setLadeFehler('');
                 setJetzt(new Date());
             }
+            // Raum und Anlage (nur Anzeige im Kopf der Karte) - ein Fehler hier stoert die Liste nicht
+            senden('regelUebersicht', {})
+                .then(u => {
+                    if (lebt.current && u && Array.isArray(u.geraete)) {
+                        setRaeume(Object.fromEntries((u.geraete as RaumStand[]).map(g => [g.id, g])));
+                    }
+                })
+                .catch(() => undefined);
         } catch (e) {
             if (lebt.current) {
                 setLadeFehler(e instanceof Error && e.message ? e.message : String(e));
@@ -863,230 +889,393 @@ export function ZeitplaeneAnsicht(props: AnsichtProps): React.JSX.Element {
         const eigen = props.onGeraetStufen ? formStufen.length > 0 : g.stufenQuelle === 'eigen';
         const offen = !!stufenOffen[g.id];
         const stufenId = `fk-zp-stufen-${g.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+        // Kopf der Karte: Soll (Wochenplan) − Ist (Raumsensor) → das bekommt die Anlage
+        const r = raeume[g.id];
+        const zahlText = (n: number, sp: string): string =>
+            zahl(Math.round(n * 10) / 10, sp, Number.isInteger(Math.round(n * 10) / 10) ? 0 : 1);
+        const grad = (n: number): string => `${zahlText(n, sprache)}\u00a0°C`;
+        const stufeJetzt = g.planAktiv && g.stufe ? nach.get(g.stufe) : undefined;
+        const sollWert =
+            !g.planAktiv || g.planFehlt
+                ? tx('kopfPlanAus')
+                : stufeJetzt && stufeJetzt.power !== false && Number.isFinite(Number(stufeJetzt.soll))
+                  ? grad(Number(stufeJetzt.soll))
+                  : stufenText(stufeJetzt, g.stufe, sprache, g.stufeName);
+        const sollUnter = g.planAktiv && !g.planFehlt ? stufeJetzt?.name || g.stufeName || g.stufe : '';
+        const istWert = r && typeof r.raum === 'number' && Number.isFinite(r.raum) ? grad(r.raum) : tx('kopfKeinWert');
+        const korr = r && typeof r.korrektur === 'number' && Number.isFinite(r.korrektur) ? r.korrektur : 0;
+        const anlageWert =
+            r && r.an === false
+                ? tx('kopfAnlageAus')
+                : r && typeof r.anlageSoll === 'number' && Number.isFinite(r.anlageSoll)
+                  ? grad(r.anlageSoll)
+                  : tx('kopfKeinWert');
+        const anlageUnter =
+            r && r.an !== false && Math.abs(korr) >= 0.05
+                ? tx('kopfKorr', `${korr > 0 ? '+' : '−'}${zahlText(Math.abs(korr), sprache)}`)
+                : tx('kopfOhneKorr');
+        const ue = props.ueberschuss;
+        const ueTitel = ueText(sprache, 'titel');
+        const ueStand =
+            !ue || !ue.aktiv
+                ? tx('ueAus', ueTitel)
+                : r && r.ueAktiv === false
+                  ? tx('uePausiert')
+                  : tx(
+                        'ueMacht',
+                        ueText(
+                            sprache,
+                            ue.betrieb === 'selbst' ? 'tSelbst' : ue.betrieb === 'nurPv' ? 'tNurPv' : 'tZusatz',
+                        ),
+                    );
+        const blockKopf = (titel: string): React.JSX.Element => (
+            <Box
+                className="fk-zp-block"
+                sx={{
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                    letterSpacing: '.05em',
+                    color: 'text.secondary',
+                    fontWeight: 600,
+                    mt: 1.5,
+                    mb: 0.25,
+                }}
+            >
+                {titel}
+            </Box>
+        );
+        const kachel = (titel: string, wert: string, unter: string, klasse: string): React.JSX.Element => (
+            <Box
+                className={klasse}
+                sx={{
+                    flex: '1 1 160px',
+                    minWidth: 0,
+                    p: 1,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: '6px',
+                }}
+            >
+                <Box sx={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.04em', color: 'text.secondary' }}>
+                    {titel}
+                </Box>
+                <Box sx={{ fontSize: 20, fontWeight: 500, lineHeight: 1.3 }}>{wert}</Box>
+                <Box sx={{ fontSize: 12, color: 'text.secondary', overflowWrap: 'anywhere' }}>{unter}</Box>
+            </Box>
+        );
+        const zeichen = (z: string): React.JSX.Element => (
+            <Box
+                component="span"
+                aria-hidden="true"
+                sx={{ alignSelf: 'center', fontSize: 20, color: 'text.secondary', flex: '0 0 auto' }}
+            >
+                {z}
+            </Box>
+        );
         return (
             <Box
                 key={g.id}
                 className="fk-zp-zeile fk-zp-geraet"
                 data-geraet={g.id}
-                sx={zeileSx}
+                sx={{ ...zeileSx, display: 'block' }}
             >
-                <Box sx={{ minWidth: 0 }}>
-                    <Box
-                        className="fk-zp-name"
-                        sx={nameSx}
-                    >
-                        {name}
-                    </Box>
-                    {g.planFehlt ? (
-                        <Box
-                            className="fk-zp-status"
-                            sx={{ mt: 0.5, fontSize: '0.9em', lineHeight: 1.45 }}
-                        >
-                            {/* hinterlegt, aber nicht lesbar (eine Stufe gibt es nicht mehr) ist etwas anderes als "noch keiner" */}
-                            <Box sx={{ fontWeight: 600, color: g.planFehler ? 'error.main' : undefined }}>
-                                {g.planFehler ? tx('planUngueltig') : tx('keinPlan')}
-                            </Box>
-                            <Box sx={{ color: 'text.secondary' }}>{g.planFehler ? tx('planUngueltigText') : tx('keinPlanText')}</Box>
-                        </Box>
-                    ) : (
-                        <Box
-                            className="fk-zp-status"
-                            sx={{ mt: 0.5, fontSize: '0.9em', lineHeight: 1.45 }}
-                        >
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
-                                <Box
-                                    component="span"
-                                    sx={{
-                                        width: 9,
-                                        height: 9,
-                                        borderRadius: '50%',
-                                        flex: '0 0 auto',
-                                        bgcolor: g.planAktiv ? 'success.main' : 'transparent',
-                                        border: '2px solid',
-                                        borderColor: g.planAktiv ? 'success.main' : 'text.disabled',
-                                        boxSizing: 'border-box',
-                                    }}
-                                />
-                                {g.planAktiv ? tx('planAktiv') : tx('planAus')}
-                            </Box>
-                            {g.planAktiv && g.stufe ? (
-                                <Box sx={{ color: 'text.secondary' }}>
-                                    {tx('jetztStufe', stufenText(nach.get(g.stufe), g.stufe, sprache, g.stufeName))}
-                                    {g.abwesendBis ? <span className="fk-zp-abwesend">{` · ${tx('abwesenheitBis', zeitText(g.abwesendBis, sprache, tx))}`}</span> : null}
-                                </Box>
-                            ) : null}
-                            {g.planAktiv && g.naechster ? (
-                                <Box sx={{ color: 'text.secondary' }}>
-                                    {tx(
-                                        'naechste',
-                                        zeitText(g.naechster, sprache, tx),
-                                        stufenText(nach.get(g.naechsteStufe), g.naechsteStufe, sprache, g.naechsteStufeName),
-                                    ).replace(' → ', '\u00a0→ ')}
-                                </Box>
-                            ) : null}
-                        </Box>
-                    )}
-                    {/* woher die Stufen dieser Anlage stammen - dieselbe Angabe steht im Kopf des Editors */}
-                    <Box
-                        className="fk-zp-stufenquelle"
-                        data-quelle={eigen ? 'eigen' : 'vorlage'}
-                        sx={{ mt: 0.5, fontSize: '0.9em', lineHeight: 1.4, color: 'text.secondary' }}
-                    >
-                        {eigen ? tx('stufenEigen') : tx('stufenVorlage')}
-                        {props.onGeraetStufen ? (
-                            <Box>
-                                <Button
-                                    className="fk-zp-stufen-knopf"
-                                    size="small"
-                                    color="primary"
-                                    aria-expanded={offen}
-                                    aria-controls={stufenId}
-                                    onClick={() => setStufenOffen(alt => ({ ...alt, [g.id]: !offen }))}
-                                    sx={{ textTransform: 'none', ml: '-5px', minHeight: 28, py: 0 }}
-                                >
-                                    {offen ? tx('stufenZuklappen') : tx('stufenAnpassen')}
-                                </Button>
-                            </Box>
-                        ) : null}
-                    </Box>
+                <Box
+                    className="fk-zp-name"
+                    sx={{ ...nameSx, fontSize: '1.15em' }}
+                >
+                    {name}
                 </Box>
-                <Wochenvorschau
-                    woche={g.planFehlt ? null : g.woche}
-                    stufen={stufen}
-                    dunkel={dunkel}
-                    sprache={sprache}
-                    name={name}
-                    mitJetzt={!g.planFehlt}
-                    jetzt={jetzt}
-                    alleStufen={eigen}
-                />
-                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: schmal ? 'stretch' : 'flex-start', gap: 0.75, minWidth: 0 }}>
-                    <Button
-                        className="fk-zp-bearbeiten"
-                        variant="contained"
-                        color="primary"
-                        disabled={beschaeftigt}
-                        onClick={() => void oeffnen(g)}
-                        sx={{ textTransform: 'none', fontWeight: 600 }}
-                    >
-                        {g.planFehlt ? tx('anlegen') : tx('bearbeiten')}
-                    </Button>
-                    <Tooltip
-                        disableInteractive
-                        title={g.planFehlt && !g.planAktiv ? tx('schalterGesperrt') : ''}
-                    >
+                {props.felder ? (
+                    <>
                         <Box
-                            component="span"
-                            sx={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap' }}
+                            className="fk-zp-kopf"
+                            sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'stretch', mt: 1 }}
                         >
-                            <FormControlLabel
-                                sx={{ mr: 1, ml: '-4px' }}
-                                control={
-                                    <Switch
-                                        className="fk-zp-schalter"
-                                        size="small"
-                                        checked={!!g.planAktiv}
-                                        disabled={(g.planFehlt && !g.planAktiv) || beschaeftigt}
-                                        onChange={e => schalten(g, e.target.checked)}
+                            {kachel(tx('kopfSoll'), sollWert, sollUnter || '', 'fk-zp-soll')}
+                            {zeichen('−')}
+                            {kachel(tx('kopfIst'), istWert, (r && r.raumQuelle) || '', 'fk-zp-ist')}
+                            {zeichen('→')}
+                            {kachel(tx('kopfAnlage'), anlageWert, anlageUnter, 'fk-zp-anlage')}
+                        </Box>
+                        {blockKopf(tx('blockRaum'))}
+                        <Box className="fk-zp-raum">{props.felder({ id: g.id, name }, 'raum')}</Box>
+                        {blockKopf(tx('blockPlan'))}
+                    </>
+                ) : null}
+                <Box
+                    className="fk-zp-plan"
+                    sx={{ ...zeileSx, p: 0, border: 'none', mt: props.felder ? 0.5 : 0.75 }}
+                >
+                    <Box sx={{ minWidth: 0 }}>
+                        {g.planFehlt ? (
+                            <Box
+                                className="fk-zp-status"
+                                sx={{ mt: 0.5, fontSize: '0.9em', lineHeight: 1.45 }}
+                            >
+                                {/* hinterlegt, aber nicht lesbar (eine Stufe gibt es nicht mehr) ist etwas anderes als "noch keiner" */}
+                                <Box sx={{ fontWeight: 600, color: g.planFehler ? 'error.main' : undefined }}>
+                                    {g.planFehler ? tx('planUngueltig') : tx('keinPlan')}
+                                </Box>
+                                <Box sx={{ color: 'text.secondary' }}>
+                                    {g.planFehler ? tx('planUngueltigText') : tx('keinPlanText')}
+                                </Box>
+                            </Box>
+                        ) : (
+                            <Box
+                                className="fk-zp-status"
+                                sx={{ mt: 0.5, fontSize: '0.9em', lineHeight: 1.45 }}
+                            >
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 600 }}>
+                                    <Box
+                                        component="span"
+                                        sx={{
+                                            width: 9,
+                                            height: 9,
+                                            borderRadius: '50%',
+                                            flex: '0 0 auto',
+                                            bgcolor: g.planAktiv ? 'success.main' : 'transparent',
+                                            border: '2px solid',
+                                            borderColor: g.planAktiv ? 'success.main' : 'text.disabled',
+                                            boxSizing: 'border-box',
+                                        }}
                                     />
-                                }
-                                label={<Box sx={{ fontSize: '0.9em' }}>{tx('schalter')}</Box>}
-                            />
+                                    {g.planAktiv ? tx('planAktiv') : tx('planAus')}
+                                </Box>
+                                {g.planAktiv && g.stufe ? (
+                                    <Box sx={{ color: 'text.secondary' }}>
+                                        {tx('jetztStufe', stufenText(nach.get(g.stufe), g.stufe, sprache, g.stufeName))}
+                                        {g.abwesendBis ? (
+                                            <span className="fk-zp-abwesend">{` · ${tx('abwesenheitBis', zeitText(g.abwesendBis, sprache, tx))}`}</span>
+                                        ) : null}
+                                    </Box>
+                                ) : null}
+                                {g.planAktiv && g.naechster ? (
+                                    <Box sx={{ color: 'text.secondary' }}>
+                                        {tx(
+                                            'naechste',
+                                            zeitText(g.naechster, sprache, tx),
+                                            stufenText(
+                                                nach.get(g.naechsteStufe),
+                                                g.naechsteStufe,
+                                                sprache,
+                                                g.naechsteStufeName,
+                                            ),
+                                        ).replace(' → ', '\u00a0→ ')}
+                                    </Box>
+                                ) : null}
+                            </Box>
+                        )}
+                        {/* woher die Stufen dieser Anlage stammen - dieselbe Angabe steht im Kopf des Editors */}
+                        <Box
+                            className="fk-zp-stufenquelle"
+                            data-quelle={eigen ? 'eigen' : 'vorlage'}
+                            sx={{ mt: 0.5, fontSize: '0.9em', lineHeight: 1.4, color: 'text.secondary' }}
+                        >
+                            {eigen ? tx('stufenEigen') : tx('stufenVorlage')}
+                            {props.onGeraetStufen ? (
+                                <Box>
+                                    <Button
+                                        className="fk-zp-stufen-knopf"
+                                        size="small"
+                                        color="primary"
+                                        aria-expanded={offen}
+                                        aria-controls={stufenId}
+                                        onClick={() => setStufenOffen(alt => ({ ...alt, [g.id]: !offen }))}
+                                        sx={{ textTransform: 'none', ml: '-5px', minHeight: 28, py: 0 }}
+                                    >
+                                        {offen ? tx('stufenZuklappen') : tx('stufenAnpassen')}
+                                    </Button>
+                                </Box>
+                            ) : null}
+                        </Box>
+                    </Box>
+                    <Wochenvorschau
+                        woche={g.planFehlt ? null : g.woche}
+                        stufen={stufen}
+                        dunkel={dunkel}
+                        sprache={sprache}
+                        name={name}
+                        mitJetzt={!g.planFehlt}
+                        jetzt={jetzt}
+                        alleStufen={eigen}
+                    />
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: schmal ? 'stretch' : 'flex-start',
+                            gap: 0.75,
+                            minWidth: 0,
+                        }}
+                    >
+                        <Button
+                            className="fk-zp-bearbeiten"
+                            variant="contained"
+                            color="primary"
+                            disabled={beschaeftigt}
+                            onClick={() => void oeffnen(g)}
+                            sx={{ textTransform: 'none', fontWeight: 600 }}
+                        >
+                            {g.planFehlt ? tx('anlegen') : tx('bearbeiten')}
+                        </Button>
+                        <Tooltip
+                            disableInteractive
+                            title={g.planFehlt && !g.planAktiv ? tx('schalterGesperrt') : ''}
+                        >
                             <Box
                                 component="span"
-                                sx={{ fontSize: '0.9em', color: 'text.secondary' }}
+                                sx={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap' }}
                             >
-                                {tx('schalterHinweis')}
+                                <FormControlLabel
+                                    sx={{ mr: 1, ml: '-4px' }}
+                                    control={
+                                        <Switch
+                                            className="fk-zp-schalter"
+                                            size="small"
+                                            checked={!!g.planAktiv}
+                                            disabled={(g.planFehlt && !g.planAktiv) || beschaeftigt}
+                                            onChange={e => schalten(g, e.target.checked)}
+                                        />
+                                    }
+                                    label={<Box sx={{ fontSize: '0.9em' }}>{tx('schalter')}</Box>}
+                                />
+                                <Box
+                                    component="span"
+                                    sx={{ fontSize: '0.9em', color: 'text.secondary' }}
+                                >
+                                    {tx('schalterHinweis')}
+                                </Box>
                             </Box>
-                        </Box>
-                    </Tooltip>
-                    <Werkzeugleiste
-                        art="wochenplan"
-                        inhalt={inhalt}
-                        onEinfuegen={neu => planSchreiben(g.id, neu)}
-                        onZuruecksetzen={() => planSchreiben(g.id, vorlageText)}
-                        zuruecksetzenText={tx('vorlageUebernehmen')}
-                        // der Plan ist eine Kopie der Vorlage und steht sofort im Geraet - nicht "es gilt wieder die Vorlage"
-                        zurueckMeldung={tx('vorlageUebernommen')}
-                        istVorlage={false}
-                        quelle={name}
-                        sprache={sprache}
-                    />
-                </Box>
-                {offen && props.onGeraetStufen ? (
-                    <Box
-                        id={stufenId}
-                        className="fk-zp-stufen"
-                        data-quelle={eigen ? 'eigen' : 'vorlage'}
-                        sx={{ gridColumn: '1 / -1', minWidth: 0, borderTop: '1px solid', borderColor: 'divider', pt: 1.25 }}
-                    >
-                        <Box
-                            className="fk-zp-stufen-titel"
-                            sx={{ fontWeight: 600, mb: 0.75 }}
-                        >
-                            {tx('stufenTitel', name, tx(eigen ? 'klammerEigen' : 'klammerGlobal'))}
-                        </Box>
-                        <StufenAnsicht
-                            wert={formStufen}
-                            vorlage={props.stufenFormular}
-                            jeGeraet
-                            ohneEinleitung
+                        </Tooltip>
+                        <Werkzeugleiste
+                            art="wochenplan"
+                            inhalt={inhalt}
+                            onEinfuegen={neu => planSchreiben(g.id, neu)}
+                            onZuruecksetzen={() => planSchreiben(g.id, vorlageText)}
+                            zuruecksetzenText={tx('vorlageUebernehmen')}
+                            // der Plan ist eine Kopie der Vorlage und steht sofort im Geraet - nicht "es gilt wieder die Vorlage"
+                            zurueckMeldung={tx('vorlageUebernommen')}
+                            istVorlage={false}
                             quelle={name}
                             sprache={sprache}
-                            dunkel={dunkel}
-                            farben={props.farben || { flaeche: dunkel ? '#1e1e1e' : '#fff', fokus: '#3399cc', fehler: '#d9534f' }}
-                            onWert={(stufen, _planVorlage, ersatz) => props.onGeraetStufen?.({ id: g.id, name }, stufen, ersatz)}
-                            // zuruecksetzen, waehrend der Plan eigene Stufen benutzt: vorher nach dem Ersatz fragen
-                            planStufen={Array.isArray(g.planStufen) ? g.planStufen : []}
-                            // wird die Stufe im Plan DIESER Anlage noch benutzt? (der Adapter nennt die IDs des Plans)
-                            benutzung={id =>
-                                Promise.resolve({
-                                    vorlage: false,
-                                    geraete: Array.isArray(g.planStufen) && g.planStufen.includes(id) ? [name] : [],
-                                    plaene: !Array.isArray(g.wochenStufen) || g.wochenStufen.includes(id) ? [name] : [],
-                                    abwesenheiten: g.abwesenheitStufe === id ? [name] : [],
-                                })
-                            }
-                            onFehler={meldung => props.onStufenFehler?.(g.id, meldung)}
                         />
+                    </Box>
+                    {offen && props.onGeraetStufen ? (
                         <Box
-                            className="fk-zp-stufen-hinweis"
-                            sx={{ mt: 0.75, fontSize: '0.85em', color: 'text.secondary' }}
+                            id={stufenId}
+                            className="fk-zp-stufen"
+                            data-quelle={eigen ? 'eigen' : 'vorlage'}
+                            sx={{
+                                gridColumn: '1 / -1',
+                                minWidth: 0,
+                                borderTop: '1px solid',
+                                borderColor: 'divider',
+                                pt: 1.25,
+                            }}
                         >
-                            {tx('stufenSpeichern')}
+                            <Box
+                                className="fk-zp-stufen-titel"
+                                sx={{ fontWeight: 600, mb: 0.75 }}
+                            >
+                                {tx('stufenTitel', name, tx(eigen ? 'klammerEigen' : 'klammerGlobal'))}
+                            </Box>
+                            <StufenAnsicht
+                                wert={formStufen}
+                                vorlage={props.stufenFormular}
+                                jeGeraet
+                                ohneEinleitung
+                                quelle={name}
+                                sprache={sprache}
+                                dunkel={dunkel}
+                                farben={
+                                    props.farben || {
+                                        flaeche: dunkel ? '#1e1e1e' : '#fff',
+                                        fokus: '#3399cc',
+                                        fehler: '#d9534f',
+                                    }
+                                }
+                                onWert={(stufen, _planVorlage, ersatz) =>
+                                    props.onGeraetStufen?.({ id: g.id, name }, stufen, ersatz)
+                                }
+                                // zuruecksetzen, waehrend der Plan eigene Stufen benutzt: vorher nach dem Ersatz fragen
+                                planStufen={Array.isArray(g.planStufen) ? g.planStufen : []}
+                                // wird die Stufe im Plan DIESER Anlage noch benutzt? (der Adapter nennt die IDs des Plans)
+                                benutzung={id =>
+                                    Promise.resolve({
+                                        vorlage: false,
+                                        geraete: Array.isArray(g.planStufen) && g.planStufen.includes(id) ? [name] : [],
+                                        plaene:
+                                            !Array.isArray(g.wochenStufen) || g.wochenStufen.includes(id) ? [name] : [],
+                                        abwesenheiten: g.abwesenheitStufe === id ? [name] : [],
+                                    })
+                                }
+                                onFehler={meldung => props.onStufenFehler?.(g.id, meldung)}
+                            />
+                            <Box
+                                className="fk-zp-stufen-hinweis"
+                                sx={{ mt: 0.75, fontSize: '0.85em', color: 'text.secondary' }}
+                            >
+                                {tx('stufenSpeichern')}
+                            </Box>
                         </Box>
-                    </Box>
-                ) : null}
-                {Array.isArray(g.ersatz) && g.ersatz.length ? (
-                    <Box sx={{ gridColumn: '1 / -1' }}>
-                        <Meldung
-                            art="info"
-                            klasse="fk-zp-ersatz"
+                    ) : null}
+                    {Array.isArray(g.ersatz) && g.ersatz.length ? (
+                        <Box sx={{ gridColumn: '1 / -1' }}>
+                            <Meldung
+                                art="info"
+                                klasse="fk-zp-ersatz"
+                            >
+                                {g.ersatz
+                                    .map(e => tx('ersatzOffen', e.vonName || e.von, e.nachName || e.nach))
+                                    .join(' ')}
+                            </Meldung>
+                        </Box>
+                    ) : null}
+                    {g.planFehler ? (
+                        <Box sx={{ gridColumn: '1 / -1' }}>
+                            <Meldung
+                                art="fehler"
+                                klasse="fk-zp-planfehler"
+                            >
+                                {g.planFehler}
+                            </Meldung>
+                        </Box>
+                    ) : null}
+                    {fehler[g.id] ? (
+                        <Box sx={{ gridColumn: '1 / -1' }}>
+                            <Meldung
+                                art="fehler"
+                                klasse="fk-zp-fehler"
+                                knopf={{
+                                    text: tx('schliessen'),
+                                    onClick: () => setFehler(f => ({ ...f, [g.id]: '' })),
+                                }}
+                            >
+                                {fehler[g.id]}
+                            </Meldung>
+                        </Box>
+                    ) : null}
+                </Box>
+                {props.felder ? (
+                    <>
+                        {blockKopf(tx('blockSchutz'))}
+                        <Box
+                            className="fk-zp-schutz"
+                            sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start' }}
                         >
-                            {g.ersatz.map(e => tx('ersatzOffen', e.vonName || e.von, e.nachName || e.nach)).join(' ')}
-                        </Meldung>
-                    </Box>
-                ) : null}
-                {g.planFehler ? (
-                    <Box sx={{ gridColumn: '1 / -1' }}>
-                        <Meldung
-                            art="fehler"
-                            klasse="fk-zp-planfehler"
-                        >
-                            {g.planFehler}
-                        </Meldung>
-                    </Box>
-                ) : null}
-                {fehler[g.id] ? (
-                    <Box sx={{ gridColumn: '1 / -1' }}>
-                        <Meldung
-                            art="fehler"
-                            klasse="fk-zp-fehler"
-                            knopf={{ text: tx('schliessen'), onClick: () => setFehler(f => ({ ...f, [g.id]: '' })) }}
-                        >
-                            {fehler[g.id]}
-                        </Meldung>
-                    </Box>
+                            <Box sx={{ flex: '1 1 320px', minWidth: 0 }}>
+                                {props.felder({ id: g.id, name }, 'schutz')}
+                            </Box>
+                            <Box
+                                className="fk-zp-ueberschuss"
+                                sx={{ flex: '1 1 320px', minWidth: 0, pt: 1, fontSize: '0.9em' }}
+                            >
+                                <Box sx={{ color: 'text.secondary', fontSize: 12 }}>{ueTitel}</Box>
+                                <Box sx={{ fontWeight: 500 }}>{ueStand}</Box>
+                                <Box sx={{ color: 'text.secondary', fontSize: 12 }}>{tx('ueHinweis', ueTitel)}</Box>
+                            </Box>
+                        </Box>
+                    </>
                 ) : null}
             </Box>
         );
@@ -1385,6 +1574,7 @@ function ZeitplaeneFeld(
         onVorlage: (text: string) => void;
         onGeraetStufen: (geraet: { id: string; name: string }, stufen: Record<string, unknown>[], ersatz?: Record<string, string>) => void;
         onStufenFehler: (id: string, meldung: string) => void;
+        felder?: FelderZeichnen;
     },
 ): React.JSX.Element {
     const roh = I18n.getLanguage();
@@ -1400,6 +1590,11 @@ function ZeitplaeneFeld(
             onVorlage={props.onVorlage}
             onGeraetStufen={props.onGeraetStufen}
             onStufenFehler={props.onStufenFehler}
+            felder={props.felder}
+            ueberschuss={{
+                aktiv: (props.data as Record<string, unknown>)?.regelUeberschussAktiv === true,
+                betrieb: String((props.data as Record<string, unknown>)?.regelUeberschussBetrieb || 'zusatz'),
+            }}
             farben={{
                 flaeche: palette?.background?.paper || '#fff',
                 fokus: palette?.primary?.main || '#3399cc',
@@ -1491,6 +1686,103 @@ export class Zeitplaene extends ConfigGeneric<ConfigGenericProps, ConfigGenericS
         super.componentWillUnmount?.();
     }
 
+    /** Zeile der Anlage in `regelGeraete` (ID oder Name) - oder -1 */
+    zeileNr(zeilen: unknown[], geraet: { id: string; name: string }): number {
+        const text = (v: unknown): string => String(v ?? '').trim();
+        return zeilen.findIndex(
+            z =>
+                !!z &&
+                typeof z === 'object' &&
+                !!text((z as Record<string, unknown>).geraet) &&
+                [geraet.id, geraet.name].includes(text((z as Record<string, unknown>).geraet)),
+        );
+    }
+
+    /**
+     * Ein Feld der Geraetezeile aendern (Raumsensor, Frostschutz). Gilt mit "Speichern" der Instanz. Hat die Anlage
+     * noch keine Zeile, entsteht eine mit den Vorgaben der Gerätekarte (`custom.neueZeile`) - wie bei den Stufen.
+     */
+    feldSetzen = (geraet: { id: string; name: string }, attr: string, wert: unknown): void => {
+        const data = (this.props.data || {}) as Record<string, unknown>;
+        const zeilen = (
+            Array.isArray(data.regelGeraete) ? JSON.parse(JSON.stringify(data.regelGeraete)) : []
+        ) as Record<string, unknown>[];
+        const nr = this.zeileNr(zeilen, geraet);
+        if (nr >= 0) {
+            zeilen[nr] = { ...zeilen[nr], [attr]: wert };
+        } else {
+            zeilen.push({
+                ...JSON.parse(JSON.stringify(this.neueZeile())),
+                geraet: geraet.name || geraet.id,
+                [attr]: wert,
+            });
+        }
+        void this.onChange('regelGeraete', zeilen);
+    };
+
+    neueZeile(): Record<string, unknown> {
+        const eigen = ((this.props.schema || {}) as unknown as Record<string, any>).custom || {};
+        return eigen.neueZeile && typeof eigen.neueZeile === 'object'
+            ? (eigen.neueZeile as Record<string, unknown>)
+            : {};
+    }
+
+    /** Raumsensor bzw. Schutz einer Anlage: die Felder zeichnet der Admin selbst (ConfigPanel, wie auf der Gerätekarte) */
+    felder: FelderZeichnen = (geraet, art) => {
+        const eigen = ((this.props.schema || {}) as unknown as Record<string, any>).custom || {};
+        const liste = (
+            Array.isArray(art === 'raum' ? eigen.raumFelder : eigen.schutzFelder)
+                ? art === 'raum'
+                    ? eigen.raumFelder
+                    : eigen.schutzFelder
+                : []
+        ) as Record<string, unknown>[];
+        if (!liste.length) {
+            return null;
+        }
+        const data = (this.props.data || {}) as Record<string, unknown>;
+        const zeilen = (Array.isArray(data.regelGeraete) ? data.regelGeraete : []) as Record<string, unknown>[];
+        const nr = this.zeileNr(zeilen, geraet);
+        const zeile = nr >= 0 ? zeilen[nr] : { ...this.neueZeile(), geraet: geraet.name || geraet.id };
+        const schema = {
+            type: 'panel',
+            items: Object.fromEntries(liste.filter(f => typeof f.attr === 'string').map(f => [f.attr as string, f])),
+            style: { marginLeft: '-8px', marginTop: '2px', marginBottom: '2px' },
+        };
+        const Panel = ConfigPanel as unknown as React.ComponentType<Record<string, unknown>>;
+        return (
+            <Panel
+                key={`${geraet.id}-${art}`}
+                oContext={this.props.oContext}
+                index={nr >= 0 ? nr : 9000}
+                arrayIndex={nr >= 0 ? nr : 0}
+                changed={this.props.changed}
+                expertMode={this.props.expertMode}
+                globalData={this.props.data}
+                common={this.props.common}
+                alive={this.props.alive}
+                themeName={this.props.themeName}
+                data={zeile}
+                custom
+                schema={schema}
+                originalData={this.props.originalData}
+                onChange={(attr: unknown, wert: unknown) => {
+                    if (typeof attr === 'string' && attr) {
+                        this.feldSetzen(geraet, attr, wert);
+                    }
+                }}
+                onError={(attr: string | undefined, fehler?: string) => {
+                    if (attr) {
+                        this.onError(`_zp_${geraet.id}_${attr}`, fehler || undefined);
+                    }
+                }}
+                onHiddenChanged={this.props.onHiddenChanged}
+                table={this.props.table}
+                customComponents={this.props.customComponents}
+            />
+        );
+    };
+
     renderItem(): React.JSX.Element {
         return (
             <ZeitplaeneFeld
@@ -1498,6 +1790,7 @@ export class Zeitplaene extends ConfigGeneric<ConfigGenericProps, ConfigGenericS
                 onVorlage={this.onVorlage}
                 onGeraetStufen={this.onGeraetStufen}
                 onStufenFehler={this.onStufenFehler}
+                felder={this.felder}
             />
         );
     }

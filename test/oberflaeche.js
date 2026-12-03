@@ -955,7 +955,12 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
         expect(r.regelGeraete).to.include({ type: 'custom', url: 'custom/customComponents.js', name: 'ConfigCustomFaikoutSet/Components/Geraete', i18n: true, guiApi: 2, label: 'labelRegelGeraete' });
         expect(r.regelGeraete.items).to.equal(undefined);
         const attrs = r.regelGeraete.custom.items.map(i => i.attr);
-        expect(attrs).to.include.members(['geraet', 'betrieb', 'strategie', 'kennlinieHeizen', 'kennlinieKuehlen', 'vortagBezug', 'vortagZuschlag', 'vortagReferenzW', 'aussenQuelle', 'aussenDp', 'raumQuelle', 'raumDp', 'feuchteQuelle', 'feuchteDp', 'feuchteMassnahme', 'frostAb']);
+        expect(attrs).to.include.members(['geraet', 'betrieb', 'strategie', 'kennlinieHeizen', 'kennlinieKuehlen', 'vortagBezug', 'vortagZuschlag', 'vortagReferenzW', 'aussenQuelle', 'aussenDp', 'feuchteQuelle', 'feuchteDp', 'feuchteMassnahme', '_raumLese']);
+        // 1.2.7: Raumsensor und Frostschutz stehen im Reiter "Räume & Zeitpläne" (Karte je Gerät); hier nur eine Lesezeile
+        expect(attrs).not.to.include.members(['raumQuelle', 'raumDp', 'fuehlerWeg', 'korrAbstandMin', 'raumTraegeMin', 'frostAb']);
+        const zpEigen = konfig.items.tabZeitplaene.items.regelPlanVorlage.custom;
+        expect(zpEigen.raumFelder.map(f => f.attr)).to.eql(['raumQuelle', 'raumDp', '_raumDpWert', 'fuehlerWeg', '_tWegWahl', 'korrAbstandMin', '_tWeg', 'raumTraegeMin']);
+        expect(zpEigen.schutzFelder.map(f => f.attr)).to.eql(['frostAb']);
         expect(attrs).not.to.include('eigeneKennlinie');
         // die Grenzen zieht man in der Kennlinie, die Temperaturstufen sind eine Komponente - keine Zahlenfelder, keine Tabelle
         expect(attrs).not.to.include.members(['untergrenze', 'obergrenze', 'szenen']);
@@ -965,8 +970,8 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
         expect(attrs).not.to.include.members(['individuell', '_tFolgt', '_tFolgtStufen', '_tIndividuell', 'stufen', '_hStufen', '_tStufen']);
         expect(JSON.stringify(konfig)).to.not.contain('individuell');
         // die Reihenfolge der Karte: wer regelt - Kennlinie - Sensoren - Feuchte - Fuer Fortgeschrittene
-        const kopf = attrs.filter(a => /^_h/.test(a) || ['geraet', 'kennlinieHeizen', 'aussenQuelle', 'feuchteMassnahme', 'strategie', 'frostAb', 'probelauf'].includes(a));
-        expect(kopf).to.eql(['geraet', '_hKann', '_hBedarf', 'kennlinieHeizen', '_hFuehler', 'aussenQuelle', '_hFeuchte', 'feuchteMassnahme', '_hFort', 'strategie', 'frostAb', 'probelauf']);
+        const kopf = attrs.filter(a => /^_h/.test(a) || ['geraet', 'kennlinieHeizen', 'aussenQuelle', 'feuchteMassnahme', 'strategie', 'probelauf'].includes(a));
+        expect(kopf).to.eql(['geraet', '_hKann', '_hBedarf', 'kennlinieHeizen', '_hFuehler', 'aussenQuelle', '_hFeuchte', 'feuchteMassnahme', '_hFort', 'strategie', 'probelauf']);
         expect([z._hFuehler.text, z._hFeuchte.text, z._hFort.text]).to.eql(['headerGeraetFuehler', 'headerGeraetFeuchte', 'headerGeraetFort']);
         // immer sichtbar: Strategie und Feuchte-Massnahme mit "Wie Vorlage" als Vorgabe (leer = es gilt die Vorlage)
         for (const a of ['strategie', 'feuchteMassnahme', 'vortagBezug']) {
@@ -984,11 +989,16 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
             expect(z[a].hidden, a).to.equal("(data.strategie || globalData.regelStrategie) !== 'vortag'");
         }
         expect(z._tRuht.hidden).to.equal(`data.betrieb !== 'faikout' || ${VORTAG}`);
-        for (const a of ['aussenQuelle', 'raumQuelle', 'feuchteQuelle', 'frostAb', 'betrieb']) {
+        for (const a of ['aussenQuelle', 'feuchteQuelle', 'betrieb']) {
             expect(z[a].hidden, a).to.equal(undefined);
         }
+        for (const f of [zpEigen.raumFelder[0], zpEigen.schutzFelder[0]]) {
+            expect(f.hidden, f.attr).to.equal(undefined);
+        }
         // die Temperaturstufen der Anlage stehen im Reiter Zeitplaene; Export/Import der Geraeteliste kennt das Feld trotzdem
-        expect(r.regelGeraete.custom.zusatzFelder).to.eql(['stufen', 'stufenErsatz']);
+        // ebenso Raumsensor und Frostschutz (Reiter "Räume & Zeitpläne"), mit den Vorgaben einer neuen Zeile
+        expect(r.regelGeraete.custom.zusatzFelder).to.eql(['stufen', 'stufenErsatz', 'raumQuelle', 'raumDp', 'fuehlerWeg', 'korrAbstandMin', 'raumTraegeMin', 'frostAb']);
+        expect(r.regelGeraete.custom.zusatzVorgaben).to.eql({ raumQuelle: 'auto', fuehlerWeg: 'sollwert', frostAb: 0 });
         // "So entsteht der Wert gerade" bei Strategie Vortag (bei Kennlinie steht es am Bild) und der Satz bei der Strategie
         expect(z._rechenweg).to.include({ type: 'custom', name: 'ConfigCustomFaikoutSet/Components/Rechenweg' });
         expect(z._rechenweg.custom).to.eql({ art: 'weg' });
@@ -1018,8 +1028,9 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
         // EIN Schalter: der Probelauf der Instanz. Je Anlage nur ein bewusster Haken in der Geraetekarte, ganz unten
         const zeile = r.regelGeraete.custom.items;
         expect(zeile.slice(-2).map(i => i.attr)).to.eql(['probelauf', '_tProbeInstanz']);
-        // unter "Fuer Fortgeschrittene" stehen davor die eigene Strategie der Anlage (mit Vortag-Werten) und der Frostschutz
-        expect(zeile.slice(zeile.findIndex(i => i.attr === '_hFort')).map(i => i.attr)).to.eql(['_hFort', 'strategie', 'vortagBezug', 'vortagZuschlag', 'vortagReferenzW', 'frostAb', 'probelauf', '_tProbeInstanz']);
+        // unter "Fuer Fortgeschrittene" steht davor die eigene Strategie der Anlage (mit Vortag-Werten); der Frostschutz
+        // steht seit 1.2.7 im Reiter "Räume & Zeitpläne"
+        expect(zeile.slice(zeile.findIndex(i => i.attr === '_hFort')).map(i => i.attr)).to.eql(['_hFort', 'strategie', 'vortagBezug', 'vortagZuschlag', 'vortagReferenzW', 'probelauf', '_tProbeInstanz']);
         expect(zeile.find(i => i.attr === 'probelauf')).to.include({ type: 'checkbox', label: 'labelGeraetProbelauf', help: 'helpGeraetProbelauf' }).and.to.not.have.property('default');
         expect(zeile.find(i => i.attr === '_tProbeInstanz')).to.include({ type: 'staticText', hidden: 'globalData.regelProbelauf === false' });
         expect(admin('de').labelGeraetProbelauf).to.equal('Nur diese Anlage im Probelauf: rechnen und anzeigen, nichts senden');
@@ -1072,7 +1083,7 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
         expect(r._pFein.custom.items.regelProzentProK.custom).to.eql({ attrTotband: 'regelTotband' });
         expect(Object.keys(r._pFein.custom.items).slice(0, 3)).to.eql(['regelProbelauf', 'regelProzentProK', 'regelBand']);
         expect(r._pFein.custom.items.regelBand.help).to.equal('helpBand');
-        expect(g.find(i => i.attr === 'korrAbstandMin').help).to.equal('helpKorrAbstand');
+        expect(konfig.items.tabZeitplaene.items.regelPlanVorlage.custom.raumFelder.find(i => i.attr === 'korrAbstandMin').help).to.equal('helpKorrAbstand');
         // "Pruefen" grau ohne Adresse: der Grund steht daneben
         expect(konfig.items.tabSearch.items._bindAdresseFehlt.hidden).to.contain('data.moduleAddress');
         // Moduleinstellungen wirken sofort - das steht da
@@ -1103,8 +1114,13 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
         // keine Zeile in der Geraeteliste, entsteht eine mit GENAU den Vorgaben, die "Anlage hinzufuegen" eintraegt -
         // sonst waere nach dem Speichern "Speichern" schon beim Oeffnen der Geraetekarte wieder aktiv
         const karte = konfig.items.tabRegelung.items.regelGeraete.custom.items;
-        const vorgaben = Object.fromEntries(karte.filter(x => 'default' in x).map(x => [x.attr, x.default]));
-        expect(zp.items.regelPlanVorlage.custom).to.eql({ neueZeile: vorgaben });
+        // 1.2.7: Raumsensor und Frostschutz stehen nicht mehr auf der Karte - ihre Vorgaben unter custom.zusatzVorgaben
+        const vorgaben = {
+            ...Object.fromEntries(karte.filter(x => 'default' in x).map(x => [x.attr, x.default])),
+            ...konfig.items.tabRegelung.items.regelGeraete.custom.zusatzVorgaben,
+        };
+        expect(zp.items.regelPlanVorlage.custom.neueZeile).to.eql(vorgaben);
+        expect(Object.keys(zp.items.regelPlanVorlage.custom)).to.eql(['neueZeile', 'raumFelder', 'schutzFelder']);
         expect(vorgaben).to.include({ betrieb: 'adapter', fuehlerWeg: 'sollwert', strategie: '', feuchteMassnahme: '', frostAb: 0 });
         expect(Object.keys(vorgaben).some(k => k.startsWith('_'))).to.equal(false);
         for (const l of o.SPRACHEN) {
@@ -1235,7 +1251,8 @@ describe('VIS-Baustein "Regelung" und gemeinsame Zeichenfunktion', () => {
 describe('Einstellungsseite: neue Felder je Geraet und Modul-Reiter', () => {
     const konfig = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'admin', 'jsonConfig.json'), 'utf8'));
     it('Fuehlerweg, traeger Fuehler und Nachstellabstand nur bei Raumquelle = Datenpunkt', () => {
-        const zeile = Object.fromEntries(konfig.items.tabRegelung.items.regelGeraete.custom.items.map(i => [i.attr, i]));
+        // seit 1.2.7 im Reiter "Räume & Zeitpläne" (Karte je Gerät), gleiche Felder der Gerätezeile
+        const zeile = Object.fromEntries(konfig.items.tabZeitplaene.items.regelPlanVorlage.custom.raumFelder.map(i => [i.attr, i]));
         expect(zeile.fuehlerWeg.options.map(x => x.value)).to.eql(['sollwert', 'modul']);
         expect(zeile.fuehlerWeg.default).to.equal('sollwert');
         expect(zeile.fuehlerWeg.hidden).to.equal("data.raumQuelle !== 'dp'");
@@ -1306,8 +1323,9 @@ describe('MQTT-Broker: eigener oder externer Broker (Oberflaeche)', () => {
         expect(such.moduleAddress.hidden).to.equal("data.brokerModus === 'extern'");
         // Reiter: Wichtiges zuerst (Einrichtung, Regelung, Verbrauch), dahinter Module suchen und die
         // technischen Reiter, die im Namen als solche erkennbar sind
-        expect(Object.keys(konfig.items)).to.eql(['tabHelp', 'tabZeitplaene', 'tabRegelung', 'tabMultisplit', 'tabConsumption', 'tabEfficiency', 'tabSearch', 'tabBroker', 'tabModule']);
-        expect(Object.keys(konfig.items)[1]).to.equal(o.REITER_ZEITPLAENE);
+        expect(Object.keys(konfig.items)).to.eql(['tabHelp', 'tabRegelung', 'tabUeberschuss', 'tabZeitplaene', 'tabMultisplit', 'tabConsumption', 'tabEfficiency', 'tabSearch', 'tabBroker', 'tabModule']);
+        // 1.2.7: Regelung, dann Solarüberschuss, dann Räume & Zeitpläne
+        expect(Object.keys(konfig.items)[3]).to.equal(o.REITER_ZEITPLAENE);
         // Passwort: immer sichtbar, ohne Benutzername gesperrt - und das steht im Hilfetext
         expect(b.pass).to.include({ hidden: "data.brokerModus === 'extern'", disabled: '!data.user', help: 'helpPass' });
         expect(b.externPass).to.include({ hidden: "data.brokerModus !== 'extern'", disabled: '!data.externUser', help: 'helpExternPass' });
@@ -1545,8 +1563,8 @@ describe('UX-Funde 21.11.2026', () => {
         expect(klar(z[2]))
             .to.contain('3 · Zeitplan anlegen (freiwillig)')
             .and.to.contain('Noch kein Wochenplan hinterlegt')
-            .and.to.contain('Reiter „Zeitpläne“: Temperaturstufen')
-            .and.to.contain('Reiter „Zeitpläne“ öffnen');
+            .and.to.match(/Reiter „Räume (&amp;|&) Zeitpläne“: Temperaturstufen/)
+            .and.to.match(/Reiter „Räume (&amp;|&) Zeitpläne“ öffnen/);
         expect(z[2]).to.contain(`#tab-instances/config/system.adapter.faikout.0/${o.REITER_ZEITPLAENE}`);
         // gruener Haken, sobald EIN Geraet einen lesbaren Plan hat; ein unlesbarer zaehlt nicht
         const plan = JSON.stringify(wochenplan.vorgabePlan(wochenplan.szenenLesen([]).szenen));
@@ -1674,8 +1692,10 @@ describe('UX-Funde 21.11.2026', () => {
         expect(io.native.regelKennlinieKuehlen).to.eql(v.regelKennlinieKuehlen.default);
         expect(io.native.regelKennlinieHeizen[0]).to.eql({ x: -10, y: 100 });
         expect(io.native.regelObergrenze).to.equal(100);
-        const g = konfig.items.tabRegelung.items.regelGeraete.custom.items;
-        for (const [dp, art] of [['aussenDp', 'aussen'], ['raumDp', 'raum'], ['feuchteDp', 'feuchte']]) {
+        const karte = konfig.items.tabRegelung.items.regelGeraete.custom.items;
+        // der Raumsensor steht seit 1.2.7 im Reiter "Räume & Zeitpläne" - mit demselben Live-Wert daneben
+        const raum = konfig.items.tabZeitplaene.items.regelPlanVorlage.custom.raumFelder;
+        for (const [dp, art, g] of [['aussenDp', 'aussen', karte], ['raumDp', 'raum', raum], ['feuchteDp', 'feuchte', karte]]) {
             const i = g.findIndex(x => x.attr === dp);
             expect(g[i + 1]).to.include({ type: 'textSendTo', command: 'fuehlerWert' });
             expect(g[i + 1].jsonData).to.contain(`"art":"${art}"`).and.to.contain(`data.${dp}`);
