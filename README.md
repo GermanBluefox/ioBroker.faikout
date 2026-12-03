@@ -123,7 +123,7 @@ the dot, e.g. `haenable`, `nohumidity`). These are the relevant ones:
 | Setting | Required value | Effect |
 |---|---|---|
 | **MQTT host** (Basic) | `<ioBroker IP>:<port>` | Connects the module to the adapter's broker. |
-| `ha.enable` ("Home Assistant") | on (recommended) | With it on, the module publishes its readings in clear text (`state/<name>`). With it off, `state/<name>` carries diagnostics only — the adapter then reads temperatures, mode and energy from the native status message (`state/<name>/status`) instead and logs a note. Off is usable, but the setpoint range and step (from the Home Assistant discovery) and the rpm unit for compressor and fan are missing then, and reports can be less frequent; on is recommended for the complete set of values. |
+| `ha.enable` ("Home Assistant") | on (recommended) | With it on, the module publishes its readings in clear text (`state/<name>`). With it off, `state/<name>` carries diagnostics only — the adapter then reads temperatures, mode and energy from the native status message (`state/<name>/status`) instead and logs a note. Off is usable, but the setpoint range and step (from the Home Assistant discovery) and the rpm unit for compressor and fan are missing then; on is recommended for the complete set of values. |
 | `ha.fanrpm` | on (recommended) | Fan speed `status.fanfreq` in rpm instead of Hz (default: Hz, one decimal). The adapter detects the unit itself (from the module's Home Assistant discovery) and sets it on the state; rpm is just more precise. |
 | `ha.comprpm` | on (recommended) | Compressor speed `status.comp` in rpm instead of Hz (default: Hz). Detected automatically as well. |
 | `ha.switches` | on | Adds `autoe` (main switch of the module's own automation) to the readings. |
