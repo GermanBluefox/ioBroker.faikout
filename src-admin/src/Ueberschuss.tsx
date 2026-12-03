@@ -1417,6 +1417,7 @@ function Gruppenkopf(props: { c: Kontext; g: string }): React.JSX.Element {
             <i>{zeichen}</i>
             {props.c.t(titel)}
             <em>{props.c.t(unter)}</em>
+            {props.c.V.Aktiv !== true ? <span className="chip vorschau">{props.c.t('vorschauAus')}</span> : null}
         </div>
     );
 }
@@ -1878,6 +1879,63 @@ function Jetzt(props: {
     );
 }
 
+interface Schild {
+    x: number;
+    text: string;
+    farbe: string;
+}
+
+/**
+ * Beschriftungen unter einem Balken: jede bleibt innerhalb der Grafik (Breite 300) und rutscht in die nächste
+ * Zeile, statt eine andere zu überdecken. Breite der Schrift geschätzt (11 px Roboto ≈ 6,2 px je Zeichen).
+ */
+function schilderSetzen(liste: Schild[], y0: number): { s: Schild & { x0: number; w: number; y: number }; zeile: number }[] {
+    const zeilen: [number, number][][] = [];
+    return [...liste]
+        .sort((a, b) => a.x - b.x)
+        .map(sch => {
+            const w = Math.ceil(sch.text.length * 6.2);
+            const x0 = klemmen(sch.x - w / 2, 2, 298 - w);
+            let zeile = 0;
+            while ((zeilen[zeile] || []).some(([a, b]) => x0 < b + 8 && x0 + w > a - 8)) {
+                zeile++;
+            }
+            (zeilen[zeile] = zeilen[zeile] || []).push([x0, x0 + w]);
+            return { s: { ...sch, x0, w, y: y0 + 13 * zeile }, zeile };
+        });
+}
+
+function Schilder(props: { liste: Schild[]; unten: number; F: Farben }): React.JSX.Element {
+    const gesetzt = schilderSetzen(props.liste, props.unten + 14);
+    return (
+        <g>
+            {gesetzt.map(({ s }, i) => (
+                <g key={i}>
+                    <path
+                        d={`M${s.x} ${props.unten}V${s.y - 9}`}
+                        stroke={s.farbe}
+                        strokeWidth="1.2"
+                        opacity=".8"
+                    />
+                    <text
+                        x={s.x0}
+                        y={s.y}
+                        textAnchor="start"
+                        className="s"
+                        style={{ fill: s.farbe }}
+                    >
+                        {s.text}
+                    </text>
+                </g>
+            ))}
+        </g>
+    );
+}
+
+/** Höhe der Grafik je nach Zahl der Beschriftungszeilen */
+const jetztHoehe = (liste: Schild[], unten: number): number =>
+    unten + 18 + 13 * Math.max(0, ...schilderSetzen(liste, 0).map(g => g.zeile));
+
 /** „Gerade jetzt“ der Sonne als Balken: Bereich aus / dazwischen / ein, Marke beim aktuellen Wert. */
 function PvJetzt(props: { c: Kontext; wert: number | null; text: string }): React.JSX.Element {
     const { c, wert } = props;
@@ -1886,27 +1944,79 @@ function PvJetzt(props: { c: Kontext; wert: number | null; text: string }): Reac
     const x = (w: number): number => 10 + (280 * klemmen(w, 0, skala)) / skala;
     const xa = x(V.AusW);
     const xe = x(V.EinW);
+    const schilder: Schild[] = [
+        { x: xa, text: `${t('ausUnter')} ${num(V.AusW)}\u00a0W`, farbe: F.dim },
+        { x: xe, text: `${t('einAb')} ${num(V.EinW)}\u00a0W`, farbe: F.text },
+    ];
     return (
         <svg
-            viewBox="0 0 300 74"
+            viewBox={`0 0 300 ${jetztHoehe(schilder, 42)}`}
             role="img"
             aria-label={`${t('jTitel')}: ${props.text}`}
         >
-            <rect x="10" y="30" width={xa - 10} height="12" fill={F.zone} />
-            <rect x={xa} y="30" width={xe - xa} height="12" fill={F.warn} opacity=".3" />
-            <rect x={xe} y="30" width={290 - xe} height="12" fill={F.warn} opacity=".75" />
-            <path d={`M${xa} 26v20M${xe} 26v20`} stroke={F.text} strokeWidth="1.5" />
-            <text x={xa - 2} y="58" textAnchor="end" className="s d">{`${t('ausUnter')} ${num(V.AusW)}\u00a0W`}</text>
-            <text x={xe + 2} y="58" textAnchor="start" className="s d">{`${t('einAb')} ${num(V.EinW)}\u00a0W`}</text>
+            <rect
+                x="10"
+                y="30"
+                width={xa - 10}
+                height="12"
+                fill={F.zone}
+            />
+            <rect
+                x={xa}
+                y="30"
+                width={xe - xa}
+                height="12"
+                fill={F.warn}
+                opacity=".3"
+            />
+            <rect
+                x={xe}
+                y="30"
+                width={290 - xe}
+                height="12"
+                fill={F.warn}
+                opacity=".75"
+            />
+            <rect
+                x="10"
+                y="30"
+                width="280"
+                height="12"
+                fill="none"
+                stroke={F.line}
+                strokeWidth="1"
+            />
+            <Schilder
+                liste={schilder}
+                unten={42}
+                F={F}
+            />
             {wert !== null ? (
                 <g>
-                    <path d={`M${x(wert)} 44l-6 -14h12z`} transform={`translate(0 -16)`} fill={F.pri} />
-                    <text x={klemmen(x(wert), 40, 260)} y="11" textAnchor="middle" className="b" style={{ fontSize: 13, fill: F.pri }}>
+                    <path
+                        d={`M${x(wert)} 28l-6 -12h12z`}
+                        fill={F.pri}
+                    />
+                    <text
+                        x={klemmen(x(wert), 40, 260)}
+                        y="11"
+                        textAnchor="middle"
+                        className="b"
+                        style={{ fontSize: 13, fill: F.pri }}
+                    >
                         {props.text}
                     </text>
                 </g>
             ) : (
-                <text x="150" y="16" textAnchor="middle" className="b d" style={{ fontSize: 13 }}>{props.text}</text>
+                <text
+                    x="150"
+                    y="16"
+                    textAnchor="middle"
+                    className="b"
+                    style={{ fontSize: 13 }}
+                >
+                    {props.text}
+                </text>
             )}
         </svg>
     );
@@ -1923,32 +2033,86 @@ function SocJetzt(props: { c: Kontext; wert: number | null; text: string }): Rea
         [V.SocStop, V.SocStart, F.warn, 0.35],
         [V.SocStart, 100, F.ok, 0.55],
     ];
+    const schilder: Schild[] = [
+        { x: x(V.SocSperre), text: `${t('sperreUnter')} ${c.num(V.SocSperre)}\u00a0%`, farbe: F.bad },
+        { x: x(V.SocStop), text: `${t('stopUnter')} ${c.num(V.SocStop)}\u00a0%`, farbe: F.dim },
+        { x: x(V.SocStart), text: `${t('startAb')} ${c.num(V.SocStart)}\u00a0%`, farbe: F.ok },
+    ];
     return (
         <svg
-            viewBox="0 0 300 74"
+            viewBox={`0 0 300 ${jetztHoehe(schilder, 45)}`}
             role="img"
             aria-label={`${t('jTitel')}: ${props.text}`}
         >
-            <rect x="9" y="27" width="272" height="18" rx="3" fill="none" stroke={F.text} strokeWidth="1.5" />
-            <rect x="282" y="32" width="5" height="8" rx="1" fill={F.text} />
+            <rect
+                x="9"
+                y="27"
+                width="272"
+                height="18"
+                rx="3"
+                fill="none"
+                stroke={F.text}
+                strokeWidth="1.5"
+            />
+            <rect
+                x="282"
+                y="32"
+                width="5"
+                height="8"
+                rx="1"
+                fill={F.text}
+            />
             {zonen.map(([a, b, farbe, deckung], i) => (
-                <rect key={i} x={x(a)} y="29" width={Math.max(0, x(b) - x(a))} height="14" fill={farbe} opacity={deckung} />
+                <rect
+                    key={i}
+                    x={x(a)}
+                    y="29"
+                    width={Math.max(0, x(b) - x(a))}
+                    height="14"
+                    fill={farbe}
+                    opacity={deckung}
+                />
             ))}
             {wert !== null ? (
                 <g>
-                    <rect x="10" y="33" width={Math.max(0, x(wert) - 10)} height="6" fill={F.text} opacity=".55" />
-                    <path d={`M${x(wert)} 28l-6 -12h12z`} fill={F.pri} />
-                    <text x={klemmen(x(wert), 30, 270)} y="11" textAnchor="middle" className="b" style={{ fontSize: 13, fill: F.pri }}>
+                    <rect
+                        x="10"
+                        y="33"
+                        width={Math.max(0, x(wert) - 10)}
+                        height="6"
+                        fill={F.text}
+                        opacity=".55"
+                    />
+                    <path
+                        d={`M${x(wert)} 26l-6 -12h12z`}
+                        fill={F.pri}
+                    />
+                    <text
+                        x={klemmen(x(wert), 30, 270)}
+                        y="11"
+                        textAnchor="middle"
+                        className="b"
+                        style={{ fontSize: 13, fill: F.pri }}
+                    >
                         {props.text}
                     </text>
                 </g>
             ) : (
-                <text x="150" y="16" textAnchor="middle" className="b d" style={{ fontSize: 13 }}>{props.text}</text>
+                <text
+                    x="150"
+                    y="16"
+                    textAnchor="middle"
+                    className="b"
+                    style={{ fontSize: 13 }}
+                >
+                    {props.text}
+                </text>
             )}
-            <path d={`M${x(V.SocSperre)} 45v17M${x(V.SocStop)} 45v5M${x(V.SocStart)} 45v17`} stroke={F.text} strokeWidth="1.2" />
-            <text x={Math.max(10, x(V.SocSperre) + 3)} y="72" textAnchor="start" className="s" style={{ fill: F.bad }}>{`${t('sperreUnter')} ${c.num(V.SocSperre)}\u00a0%`}</text>
-            <text x={x(V.SocStop) - 3} y="60" textAnchor="end" className="s d">{`${t('stopUnter')} ${c.num(V.SocStop)}\u00a0%`}</text>
-            <text x={x(V.SocStart) - 3} y="72" textAnchor="end" className="s" style={{ fill: F.ok }}>{`${t('startAb')} ${c.num(V.SocStart)}\u00a0%`}</text>
+            <Schilder
+                liste={schilder}
+                unten={45}
+                F={F}
+            />
         </svg>
     );
 }
@@ -1970,7 +2134,7 @@ export type Teil =
     | 'jetzt';
 
 /** Teile, die auch bei ausgeschaltetem Modus bedienbar bleiben (Datenquellen vorbereiten). */
-const IMMER_BEDIENBAR: Teil[] = ['kopf', 'quellenKopf', 'quellgruppe', 'quelle', 'geraete', 'warnung'];
+const IMMER_BEDIENBAR: Teil[] = ['kopf', 'quellenKopf', 'quellgruppe', 'quelle', 'geraete', 'warnung', 'gruppe', 'jetzt'];
 
 export interface AnsichtProps {
     teil: Teil;
@@ -2308,7 +2472,8 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
                 color: F.text,
                 font: '14px/1.45 Roboto, "Helvetica Neue", Arial, sans-serif',
                 colorScheme: props.dunkel ? 'dark' : 'light',
-                ...(gedimmt ? { opacity: 0.35, pointerEvents: 'none' } : {}),
+                // bei ausgeschaltetem Modus nur leicht abgeblendet (lesbar bleiben), der Gruppenkopf sagt „Modus aus – Vorschau“
+                ...(gedimmt ? { opacity: 0.72, pointerEvents: 'none' } : {}),
                 '& svg': { display: 'block', width: '100%', height: 'auto', overflow: 'visible' },
                 '& svg text': { fill: F.text, font: '12px Roboto, Arial, sans-serif' },
                 '& svg .d': { fill: F.dim },
@@ -2338,7 +2503,8 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
                 '& .hdr .lead': { fontWeight: 400, fontSize: 13, color: F.dim, flex: 1, minWidth: 220 },
                 '& .hint': { fontSize: '11.5px', color: F.faint, m: '4px 2px 0' },
                 '& .hint-kopf': { m: '2px 0 0 12px', fontSize: 11 },
-                '& .off': { opacity: 0.35, pointerEvents: 'none' },
+                '& .off': { opacity: 0.6, pointerEvents: 'none' },
+                '& .chip.vorschau': { ml: 'auto', alignSelf: 'center', fontStyle: 'normal', borderColor: F.warn, color: F.warn },
                 '& .schema': { m: '10px 0 2px', border: `1px solid ${F.div}`, borderRadius: '4px', p: '4px' },
                 '& .grp': { mt: '18px' },
                 '& .gh': {

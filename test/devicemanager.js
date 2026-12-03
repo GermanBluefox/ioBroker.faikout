@@ -973,7 +973,11 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         });
         // Handeingriff: Hinweis und Knopf nur bei Sperre; der Knopf heisst "Handeingriff beenden" und schreibt den Knopf-Datenpunkt
         expect(items.regelHand.hidden).to.equal('_states.h?.val !== true');
-        expect(items.regelFortsetzen).to.include({ oid: `faikout.0.${ID}.regulation.manual.resume`, control: 'button', buttonValue: true });
+        expect(items.regelFortsetzen).to.include({
+            oid: `faikout.0.${ID}.regulation.manual.resume`,
+            control: 'button',
+            buttonValue: true,
+        });
         expect(items.regelFortsetzen.falseText.de).to.equal('Handeingriff beenden');
         expect(items.regelFortsetzen.falseText.en).to.equal('End manual override');
         // "Wochenplan bearbeiten" traegt den Kalender, der Schalter des Wochenplans die Uhr: zwei
@@ -990,10 +994,14 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         expect(aktion).to.contain(dm.REGEL_SYMBOL.kalender).and.to.not.contain(dm.REGEL_SYMBOL.plan);
         expect(dm.REGEL_SYMBOL.kalender).to.contain('<rect').and.to.not.equal(dm.REGEL_SYMBOL.plan);
         expect(dm.REGEL_SYMBOL.plan).to.contain('<circle'); // Uhr
-        expect(svgVon(items.regelKnoepfe.items.plan ? items.regelKnoepfe.items.plan.labelIcon || '' : ',')).to.not.contain('<rect');
+        expect(
+            svgVon(items.regelKnoepfe.items.plan ? items.regelKnoepfe.items.plan.labelIcon || '' : ','),
+        ).to.not.contain('<rect');
         for (const l of SPRACHEN) {
             // der Wochenplan steht seit dem Umbau im Reiter "Zeitplaene" (Schritt 4) und beschriftet auf der Karte
-            const schritt = JSON.parse(require('node:fs').readFileSync(`${__dirname}/../admin/i18n/${l}.json`, 'utf8')).textSchritt4;
+            const schritt = JSON.parse(
+                require('node:fs').readFileSync(`${__dirname}/../admin/i18n/${l}.json`, 'utf8'),
+            ).textSchritt4;
             expect(schritt, l).to.equal(oberflaeche.t('esPlanText', l));
             expect(schritt, l).to.not.match(/\bUhr\b|clock|часами|relógio|klok|horloge|orologio|reloj|zegar|时钟/i);
         }
@@ -1032,7 +1040,12 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         const knoepfe = (await kartenLaden(a)).karten[0].customInfo.schema.items.regelKnoepfe.items;
         expect(knoepfe.label.text).to.equal(oberflaeche.TEXTE.automatik);
         expect(knoepfe.hinweis.text.de).to.equal('Wirkt sofort – ohne Speichern');
-        expect(dm.REGEL_SCHALTER.map(s => oberflaeche.TEXTE[s.text].de)).to.eql(['Leistungsgrenze', 'Feuchte', 'Wochenplan', 'Solarüberschuss']);
+        expect(dm.REGEL_SCHALTER.map(s => oberflaeche.TEXTE[s.text].de)).to.eql([
+            'Leistungsgrenze',
+            'Feuchte',
+            'Wochenplan',
+            'Solarüberschuss',
+        ]);
         for (const s of dm.REGEL_SCHALTER.filter(x => !x.nurMitUeberschuss)) {
             const z = knoepfe[s.name];
             expect(z).to.include({ type: 'state', control: 'switch', foreign: true, oid: `faikout.0.${ID}.${s.rel}` });
@@ -1068,16 +1081,43 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         expect(z.hidden).to.contain('_states.a?.val === false');
         expect(Object.keys(items).indexOf('regelUeberschuss')).to.equal(Object.keys(items).indexOf('regelKnoepfe') - 1);
         const text = h => h.replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '|');
-        expect(text(muster(z.text.func.de, { s: 'running', r: 'heat', v: 410, c: 97, h: 1.5, e: 300, a: true }))).to.contain('Sonne heizt').and.to.contain('410\u00a0W · 97\u00a0% · +1,5\u00a0K');
-        expect(text(muster(z.text.func.de, { s: 'waiting', w: 'sun', v: 180, e: 300 }))).to.contain('wartet auf Sonne').and.to.contain('180 / 300\u00a0W');
-        expect(text(muster(z.text.func.en, { s: 'balancing', c: 96 }))).to.contain('battery charges full first').and.to.contain('96\u00a0%');
-        expect(text(muster(z.text.func.de, { s: 'running', r: 'cool', v: 520, c: 100, h: -2 }))).to.contain('Sonne kühlt').and.to.contain('−2\u00a0K');
+        expect(text(muster(z.text.func.de, { s: 'running', r: 'heat', v: 410, c: 97, h: 1.5, e: 300, a: true })))
+            .to.contain('Sonne heizt')
+            .and.to.contain('410\u00a0W · 97\u00a0% · +1,5\u00a0K');
+        expect(text(muster(z.text.func.de, { s: 'waiting', w: 'sun', v: 180, e: 300 })))
+            .to.contain('wartet auf Sonne')
+            .and.to.contain('180 / 300\u00a0W');
+        expect(text(muster(z.text.func.en, { s: 'balancing', c: 96 })))
+            .to.contain('battery charges full first')
+            .and.to.contain('96\u00a0%');
+        expect(text(muster(z.text.func.de, { s: 'running', r: 'cool', v: 520, c: 100, h: -2 })))
+            .to.contain('Sonne kühlt')
+            .and.to.contain('−2\u00a0K');
         const k = items.regelKnoepfe.items.ueberschuss;
         expect(k).to.include({ type: 'state', control: 'switch', oid: `faikout.0.${ID}.regulation.surplus.active` });
         expect(k.label.de).to.equal('Solarüberschuss');
-        expect(Object.keys(items.regelKnoepfe.items)).to.eql(['label', 'hinweis', 'bedarf', 'feuchte', 'plan', 'ueberschuss']);
+        expect(Object.keys(items.regelKnoepfe.items)).to.eql([
+            'label',
+            'hinweis',
+            'bedarf',
+            'feuchte',
+            'plan',
+            'ueberschuss',
+        ]);
         for (const l of SPRACHEN) {
-            for (const t of ['solarUeberschuss', 'ueSonneHeizt', 'ueSonneKuehlt', 'ueWartetSonne', 'ueWartetAkku', 'ueWartetZeitplan', 'ueWartetPause', 'ueRaumPasst', 'ueAkkuVoll', 'ueAkkuLeer', 'ueDatenAlt']) {
+            for (const t of [
+                'solarUeberschuss',
+                'ueSonneHeizt',
+                'ueSonneKuehlt',
+                'ueWartetSonne',
+                'ueWartetAkku',
+                'ueWartetZeitplan',
+                'ueWartetPause',
+                'ueRaumPasst',
+                'ueAkkuVoll',
+                'ueAkkuLeer',
+                'ueDatenAlt',
+            ]) {
                 expect(oberflaeche.TEXTE[t][l], `${t} ${l}`).to.be.a('string').and.not.equal('');
             }
         }
@@ -1086,8 +1126,16 @@ describe('Device-Manager: Regelung auf der Karte', () => {
     it('Knoepfe − und + neben dem Schieber schreiben die vorhandenen Datenpunkte regulation.target.down/up', async () => {
         const { a } = await mitRegelung({ 'regulation.target.down': false, 'regulation.target.up': false });
         const items = (await kartenLaden(a)).karten[0].customInfo.schema.items;
-        expect(items.targetMinus).to.include({ control: 'button', buttonValue: true, oid: `faikout.0.${ID}.regulation.target.down` });
-        expect(items.targetPlus).to.include({ control: 'button', buttonValue: true, oid: `faikout.0.${ID}.regulation.target.up` });
+        expect(items.targetMinus).to.include({
+            control: 'button',
+            buttonValue: true,
+            oid: `faikout.0.${ID}.regulation.target.down`,
+        });
+        expect(items.targetPlus).to.include({
+            control: 'button',
+            buttonValue: true,
+            oid: `faikout.0.${ID}.regulation.target.up`,
+        });
         expect(items.targetMinus.falseText.de).to.equal('−');
         expect(items.targetPlus.falseText.de).to.equal('+');
         // jeder Knopf zeigt auf einen Datenpunkt, den es gibt (sonst blendet der Admin ihn aus)
@@ -1105,7 +1153,8 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         const kopf = muster(dm.regelKopfHtml(true).de, { z: 'ok', g: 'Szene <b>Komfort</b>', p: true });
         expect(kopf).to.contain('>aktiv<').and.to.contain('Probelauf').and.to.contain('Szene &lt;b>Komfort');
         // die Begruendung steht ganz auf der Karte: je Teil (Plan · Feuchte · Bedarf) eine eigene Zeile, nichts abgeschnitten
-        const lang = 'Plan: Stufe Nacht · Feuchte: 51 % im Zielbereich · Bedarf: Kennlinie Heizen bei 5,4 °C → 62 %; Raum 20,1 °C / Ziel 20 °C, Korrektur +0 Pkt.; gerundet auf 5-%-Schritte: 60 %';
+        const lang =
+            'Plan: Stufe Nacht · Feuchte: 51 % im Zielbereich · Bedarf: Kennlinie Heizen bei 5,4 °C → 62 %; Raum 20,1 °C / Ziel 20 °C, Korrektur +0 Pkt.; gerundet auf 5-%-Schritte: 60 %';
         for (const l of ['de', 'en', 'zh-cn']) {
             const k = muster(dm.regelKopfHtml(false)[l], { z: 'ok', g: lang, p: false });
             expect(k).not.to.match(/line-clamp|overflow:hidden|text-overflow/);
@@ -1114,41 +1163,93 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             expect(zeilen).to.eql(lang.split(' · ').map(x => x.replace(/(\d) (?=°C|%)/g, '$1\u00a0')));
             expect(zeilen[2]).to.contain('5,4\u00a0°C → 62\u00a0%').and.to.contain('5-%-Schritte: 60\u00a0%');
         }
-        expect(muster(dm.regelKopfHtml(false).de, { z: 'ok', g: 'a · <i>b</i>', p: false })).to.contain('<div style="margin-top:2px">&lt;i>b&lt;/i></div>');
-        expect(muster(dm.regelKopfHtml(false).de, { z: 'manual', g: '', p: false })).to.contain('Handeingriff').and.not.to.contain('Probelauf');
-        expect(muster(dm.regelKopfHtml(true).de, { z: 'off', g: '', p: true })).to.contain('ausgeschaltet').and.not.to.contain('Probelauf');
+        expect(muster(dm.regelKopfHtml(false).de, { z: 'ok', g: 'a · <i>b</i>', p: false })).to.contain(
+            '<div style="margin-top:2px">&lt;i>b&lt;/i></div>',
+        );
+        expect(muster(dm.regelKopfHtml(false).de, { z: 'manual', g: '', p: false }))
+            .to.contain('Handeingriff')
+            .and.not.to.contain('Probelauf');
+        expect(muster(dm.regelKopfHtml(true).de, { z: 'off', g: '', p: true }))
+            .to.contain('ausgeschaltet')
+            .and.not.to.contain('Probelauf');
 
-        const grenze = w => muster(dm.regelGrenzeHtml(true).de, { s: 45, a: true, p: true, f: 'yes', b: 'adapter', st: 'curve', ...w });
+        const grenze = w =>
+            muster(dm.regelGrenzeHtml(true).de, { s: 45, a: true, p: true, f: 'yes', b: 'adapter', st: 'curve', ...w });
         expect(grenze({})).to.contain('>45<').and.to.contain('Probelauf: nicht gesendet');
         expect(grenze({}).match(/opacity:1"/g)).to.have.length(4); // 30, 35, 40, 45 %
-        expect(grenze({ f: 'no' })).to.contain('nicht unterstützt').and.to.contain('>–<');
+        expect(grenze({ f: 'no' }))
+            .to.contain('nicht unterstützt')
+            .and.to.contain('>–<');
         // Tooltip am Etikett: warum eine Daikin die Leistungsgrenze nicht uebernimmt
-        expect(grenze({ f: 'no' })).to.contain('title="Damit die Leistungsgrenze bei Daikin wirkt').and.to.contain('SP 1');
-        expect(grenze({ b: 'faikout' })).to.contain('ruht (Modul regelt selbst)').and.to.contain('>–<');
-        expect(grenze({ b: 'faikout', st: 'previousDay' })).to.contain('>45<').and.not.to.contain('ruht');
+        expect(grenze({ f: 'no' }))
+            .to.contain('title="Damit die Leistungsgrenze bei Daikin wirkt')
+            .and.to.contain('SP 1');
+        expect(grenze({ b: 'faikout' }))
+            .to.contain('ruht (Modul regelt selbst)')
+            .and.to.contain('>–<');
+        expect(grenze({ b: 'faikout', st: 'previousDay' }))
+            .to.contain('>45<')
+            .and.not.to.contain('ruht');
         expect(grenze({ a: false })).to.contain('nicht begrenzt');
-        expect(muster(dm.regelGrenzeHtml(false).de, { s: 45, a: true, p: false, f: 'yes', b: 'adapter', st: 'curve' })).not.to.contain('Probelauf');
+        expect(
+            muster(dm.regelGrenzeHtml(false).de, { s: 45, a: true, p: false, f: 'yes', b: 'adapter', st: 'curve' }),
+        ).not.to.contain('Probelauf');
 
-        const plan = muster(dm.regelPlanHtml().de, { s: 'Komfort', n: new Date(new Date().setHours(22, 0, 0, 0)).getTime(), ns: 'Absenken' });
+        const plan = muster(dm.regelPlanHtml().de, {
+            s: 'Komfort',
+            n: new Date(new Date().setHours(22, 0, 0, 0)).getTime(),
+            ns: 'Absenken',
+        });
         expect(plan).to.contain('Komfort').and.to.contain('22:00 Absenken');
         expect(muster(dm.regelPlanHtml().de, { s: '', n: null, ns: '' })).to.contain('kein Wochenplan');
         // neben Stufe und naechster Schaltung: der Verweis, wo die Zeiten geaendert werden (mit Kalendersymbol)
-        expect(plan).to.contain('Temperaturstufe').and.to.contain('<svg').and.to.contain('Zeiten ändern: Knopf „Wochenplan“ unten auf der Karte');
+        expect(plan)
+            .to.contain('Temperaturstufe')
+            .and.to.contain('<svg')
+            .and.to.contain('Zeiten ändern: Knopf „Wochenplan“ unten auf der Karte');
         expect(muster(dm.regelPlanHtml().en, { s: '', n: null, ns: '' })).to.contain('button “Weekly schedule”');
 
-        const f = muster(dm.regelFuehlerHtml().de, { av: 4.5, aq: 'Sensor der Anlage', rv: 20.6, rq: 'Sensor der Anlage (Rückfall: Datenpunkt zu alt)', fv: null, fq: '', fa: false });
-        expect(f).to.contain('Außen 4,5\u00a0°C').and.to.contain('Raum 20,6\u00a0°C · Rückfall').and.not.to.contain('Feuchte');
+        const f = muster(dm.regelFuehlerHtml().de, {
+            av: 4.5,
+            aq: 'Sensor der Anlage',
+            rv: 20.6,
+            rq: 'Sensor der Anlage (Rückfall: Datenpunkt zu alt)',
+            fv: null,
+            fq: '',
+            fa: false,
+        });
+        expect(f)
+            .to.contain('Außen 4,5\u00a0°C')
+            .and.to.contain('Raum 20,6\u00a0°C · Rückfall')
+            .and.not.to.contain('Feuchte');
         expect(f).to.contain('title="Sensor der Anlage (Rückfall: Datenpunkt zu alt)"');
-        expect(muster(dm.regelFuehlerHtml().de, { av: null, fa: true })).to.contain('Außen fehlt').and.to.contain('Feuchte fehlt');
+        expect(muster(dm.regelFuehlerHtml().de, { av: null, fa: true }))
+            .to.contain('Außen fehlt')
+            .and.to.contain('Feuchte fehlt');
         // mit dem Datenpunkt regulation.sensors.<art>Stand zaehlt der, nicht mehr das Wort im Quellentext
-        const stand = muster(dm.regelFuehlerHtml().de, { av: 4.5, aq: 'Sensor of the unit (fallback)', as: 'fallback', rv: 20, rq: 'x (Rückfall: y)', rs: 'ok' });
+        const stand = muster(dm.regelFuehlerHtml().de, {
+            av: 4.5,
+            aq: 'Sensor of the unit (fallback)',
+            as: 'fallback',
+            rv: 20,
+            rq: 'x (Rückfall: y)',
+            rs: 'ok',
+        });
         expect(stand).to.contain('Außen 4,5\u00a0°C · Rückfall').and.to.contain('Raum 20\u00a0°C<');
-        expect(muster(dm.regelHandHtml().de, { h: true, b: new Date(new Date().setHours(22, 0, 0, 0)).getTime() })).to.contain('<b>22:00</b>');
+        expect(
+            muster(dm.regelHandHtml().de, { h: true, b: new Date(new Date().setHours(22, 0, 0, 0)).getTime() }),
+        ).to.contain('<b>22:00</b>');
     });
 
     it('jedes Muster laesst sich in jeder Sprache auswerten, auch ganz ohne Werte', () => {
         for (const l of SPRACHEN) {
-            for (const m of [dm.regelKopfHtml(true), dm.regelGrenzeHtml(true), dm.regelPlanHtml(), dm.regelHandHtml(), dm.regelFuehlerHtml()]) {
+            for (const m of [
+                dm.regelKopfHtml(true),
+                dm.regelGrenzeHtml(true),
+                dm.regelPlanHtml(),
+                dm.regelHandHtml(),
+                dm.regelFuehlerHtml(),
+            ]) {
                 expect(muster(m[l], {})).to.be.a('string');
                 // die Musterauswertung des Admins bricht an geschweiften Klammern im Ausdruck ab
                 expect(m[l].replace(/\$\{[^{}]*\}/g, '')).not.to.match(/[{}]/);
@@ -1174,8 +1275,13 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             let info;
             const k = kontext(async schema => {
                 expect(schema.items.raster).to.include({ type: 'iframe' });
-                expect(schema.items.raster.url).to.contain('adapter/faikout/wochenplan.html?instance=faikout.0&device=Wohnzimmer_AC&token=');
-                info = await a.deviceManagement.wochenplanNachricht('wochenplanInfo', { device: ID, token: kennung(schema) });
+                expect(schema.items.raster.url).to.contain(
+                    'adapter/faikout/wochenplan.html?instance=faikout.0&device=Wohnzimmer_AC&token=',
+                );
+                info = await a.deviceManagement.wochenplanNachricht('wochenplanInfo', {
+                    device: ID,
+                    token: kennung(schema),
+                });
                 return undefined; // Abbrechen
             });
             expect(await a.deviceManagement.wochenplanDialog(ID, k)).to.eql({ refresh: false });
@@ -1213,7 +1319,11 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             expect(JSON.parse(plan.wert.val)).to.have.length(7);
             expect(JSON.parse(plan.wert.val)[0][1]).to.eql({ t: 360, s: 'komfort' });
             const abw = JSON.parse(a.gesetzt.find(g => g.id === `${ID}.regulation.schedule.absenceJson`).wert.val);
-            expect(abw).to.eql({ from: new Date(2026, 11, 27).getTime(), to: new Date(2027, 0, 3).getTime(), level: 'abwesend' });
+            expect(abw).to.eql({
+                from: new Date(2026, 11, 27).getTime(),
+                to: new Date(2027, 0, 3).getTime(),
+                level: 'abwesend',
+            });
             // Wochenplan war schon an: keine zweite Rueckfrage
             expect(k.formulare).to.have.length(1);
         });
@@ -1246,15 +1356,26 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             const k = kontext(async schema => {
                 const token = kennung(schema);
                 const n = (program, abwesenheit) =>
-                    a.deviceManagement.wochenplanNachricht('wochenplanEntwurf', { device: ID, token, program, abwesenheit });
-                expect((await n([{ day: 'Mon', time: '06:00', type: 'party' }])).error).to.contain('Temperaturstufe „party“ gibt es nicht');
+                    a.deviceManagement.wochenplanNachricht('wochenplanEntwurf', {
+                        device: ID,
+                        token,
+                        program,
+                        abwesenheit,
+                    });
+                expect((await n([{ day: 'Mon', time: '06:00', type: 'party' }])).error).to.contain(
+                    'Temperaturstufe „party“ gibt es nicht',
+                );
                 const falsch = { aktiv: true, von: '2026-12-27T00:00', bis: '2026-12-26T00:00', szene: 'abwesend' };
-                expect((await n([{ day: 'Mon', time: '06:00', type: 'komfort' }], falsch)).error).to.equal(oberflaeche.TEXTE.pAbwFehler.de);
+                expect((await n([{ day: 'Mon', time: '06:00', type: 'komfort' }], falsch)).error).to.equal(
+                    oberflaeche.TEXTE.pAbwFehler.de,
+                );
                 expect(await n([])).to.eql({ ok: true, count: 0 });
                 return {};
             });
             await a.deviceManagement.wochenplanDialog(ID, k);
-            expect(k.meldungen[0].de).to.equal('Der Wochenplan wurde nicht gespeichert: der Plan hat keinen Schaltpunkt');
+            expect(k.meldungen[0].de).to.equal(
+                'Der Wochenplan wurde nicht gespeichert: der Plan hat keinen Schaltpunkt',
+            );
             expect(a.gesetzt).to.eql([]);
         });
 
@@ -1263,7 +1384,12 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             const k = kontext(async schema => {
                 const token = kennung(schema);
                 const n = (program, abwesenheit) =>
-                    a.deviceManagement.wochenplanNachricht('wochenplanEntwurf', { device: ID, token, program, abwesenheit });
+                    a.deviceManagement.wochenplanNachricht('wochenplanEntwurf', {
+                        device: ID,
+                        token,
+                        program,
+                        abwesenheit,
+                    });
                 const plan = [{ day: 'Mon', time: '06:00', type: 'komfort' }];
                 // erst ein gueltiger Entwurf, danach die Abwesenheit mit Ende vor Beginn
                 expect((await n(plan)).ok).to.equal(true);
@@ -1273,7 +1399,9 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             });
             await a.deviceManagement.wochenplanDialog(ID, k);
             expect(k.meldungen).to.have.length(1);
-            expect(k.meldungen[0].de).to.equal(`Der Wochenplan wurde nicht gespeichert: ${oberflaeche.TEXTE.pAbwFehler.de}`);
+            expect(k.meldungen[0].de).to.equal(
+                `Der Wochenplan wurde nicht gespeichert: ${oberflaeche.TEXTE.pAbwFehler.de}`,
+            );
             expect(k.meldungen[0].en).to.equal(`The weekly schedule was not saved: ${oberflaeche.TEXTE.pAbwFehler.en}`);
             expect(a.gesetzt).to.eql([]);
         });
@@ -1283,10 +1411,24 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             const k = kontext(async schema => {
                 const token = kennung(schema);
                 const n = (program, abwesenheit) =>
-                    a.deviceManagement.wochenplanNachricht('wochenplanEntwurf', { device: ID, token, program, abwesenheit });
+                    a.deviceManagement.wochenplanNachricht('wochenplanEntwurf', {
+                        device: ID,
+                        token,
+                        program,
+                        abwesenheit,
+                    });
                 const plan = [{ day: 'Mon', time: '06:00', type: 'komfort' }];
                 await n(plan, { aktiv: true, von: '2026-12-27T00:00', bis: '2026-12-26T00:00', szene: 'abwesend' });
-                expect((await n(plan, { aktiv: true, von: '2026-12-27T00:00', bis: '2026-12-28T00:00', szene: 'abwesend' })).ok).to.equal(true);
+                expect(
+                    (
+                        await n(plan, {
+                            aktiv: true,
+                            von: '2026-12-27T00:00',
+                            bis: '2026-12-28T00:00',
+                            szene: 'abwesend',
+                        })
+                    ).ok,
+                ).to.equal(true);
                 return {};
             });
             await a.deviceManagement.wochenplanDialog(ID, k);
@@ -1308,13 +1450,23 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             const frage = async (a, command, message = {}) => {
                 let antwort;
                 a.sendTo = (an, befehl, wert) => (antwort = wert);
-                expect(await oberflaeche.nachricht(a, { command, message, from: 'admin', callback: {} })).to.equal(true);
+                expect(await oberflaeche.nachricht(a, { command, message, from: 'admin', callback: {} })).to.equal(
+                    true,
+                );
                 return antwort;
             };
             const geschrieben = (a, rel) => a.gesetzt.filter(g => g.id === `${ID}.${rel}`).map(g => g.wert);
 
             it('alle Befehle sind angemeldet', () => {
-                for (const b of ['regelUebersicht', 'zeitplaeneListe', 'wochenplanOeffnen', 'wochenplanSpeichern', 'wochenplanSchalten', 'wochenplanKopie', 'wochenplanEinfuegen']) {
+                for (const b of [
+                    'regelUebersicht',
+                    'zeitplaeneListe',
+                    'wochenplanOeffnen',
+                    'wochenplanSpeichern',
+                    'wochenplanSchalten',
+                    'wochenplanKopie',
+                    'wochenplanEinfuegen',
+                ]) {
                     expect(oberflaeche.BEFEHLE.has(b), b).to.equal(true);
                     expect(zeitplaene.BEFEHLE, b).to.include(b);
                 }
@@ -1324,7 +1476,9 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 const { a } = await mitRegelung();
                 const r = await frage(a, 'wochenplanOeffnen', { device: 'Wohnzimmer AC' }); // Name oder ID
                 expect(Object.keys(r)).to.eql(['url', 'token']);
-                expect(r.url).to.equal(`adapter/faikout/wochenplan.html?instance=faikout.0&device=${ID}&token=${r.token}`);
+                expect(r.url).to.equal(
+                    `adapter/faikout/wochenplan.html?instance=faikout.0&device=${ID}&token=${r.token}`,
+                );
                 expect(r.token).to.match(/^[0-9a-f]{24}$/);
                 expect((await frage(a, 'wochenplanOeffnen', { device: ID })).token).to.not.equal(r.token);
                 const info = await frage(a, 'wochenplanInfo', { device: ID, token: r.token });
@@ -1332,9 +1486,13 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 expect(info.ohneAbwesenheit).to.equal(false);
                 // derselbe Entwurf wie im Karten-Dialog
                 expect(a.deviceManagement.planEntwuerfe.get(r.token).id).to.equal(ID);
-                expect((await frage(a, 'wochenplanOeffnen', { device: 'gibtsnicht' })).error).to.equal('Unbekannte Anlage „gibtsnicht“.');
+                expect((await frage(a, 'wochenplanOeffnen', { device: 'gibtsnicht' })).error).to.equal(
+                    'Unbekannte Anlage „gibtsnicht“.',
+                );
                 a.objekte.delete(`${ID}.regulation.schedule.weekJson`);
-                expect((await frage(a, 'wochenplanOeffnen', { device: ID })).error).to.contain('noch keine Datenpunkte der Regelung');
+                expect((await frage(a, 'wochenplanOeffnen', { device: ID })).error).to.contain(
+                    'noch keine Datenpunkte der Regelung',
+                );
             });
 
             it('wochenplanSpeichern: schreibt den Entwurf ohne ack, meldet "einschalten noetig", verbraucht die Kennung', async () => {
@@ -1342,7 +1500,10 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 const { token } = await frage(a, 'wochenplanOeffnen', { device: ID });
                 // ohne Aenderung: nichts schreiben, trotzdem ok
                 const leer = await frage(a, 'wochenplanOeffnen', { device: ID });
-                expect(await frage(a, 'wochenplanSpeichern', { device: ID, token: leer.token })).to.eql({ ok: true, einschaltenNoetig: false });
+                expect(await frage(a, 'wochenplanSpeichern', { device: ID, token: leer.token })).to.eql({
+                    ok: true,
+                    einschaltenNoetig: false,
+                });
                 expect(geschrieben(a, 'regulation.schedule.weekJson')).to.eql([]);
                 const v = await frage(a, 'wochenplanVorgabe', { device: ID, token });
                 await frage(a, 'wochenplanEntwurf', {
@@ -1351,7 +1512,10 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     program: v.program,
                     abwesenheit: { aktiv: true, von: '2026-12-27T00:00', bis: '2027-01-03T00:00', szene: 'abwesend' },
                 });
-                expect(await frage(a, 'wochenplanSpeichern', { device: ID, token })).to.eql({ ok: true, einschaltenNoetig: true });
+                expect(await frage(a, 'wochenplanSpeichern', { device: ID, token })).to.eql({
+                    ok: true,
+                    einschaltenNoetig: true,
+                });
                 expect(geschrieben(a, 'regulation.schedule.weekJson')).to.eql([{ val: werk, ack: false }]);
                 expect(JSON.parse(geschrieben(a, 'regulation.schedule.absenceJson')[0].val)).to.eql({
                     from: new Date(2026, 11, 27).getTime(),
@@ -1359,19 +1523,29 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     level: 'abwesend',
                 });
                 // die Kennung ist verbraucht
-                expect((await frage(a, 'wochenplanSpeichern', { device: ID, token })).error).to.equal(oberflaeche.TEXTE.zpKeinEntwurf.de);
+                expect((await frage(a, 'wochenplanSpeichern', { device: ID, token })).error).to.equal(
+                    oberflaeche.TEXTE.zpKeinEntwurf.de,
+                );
                 // Plan schon an: keine Rueckfrage noetig
                 a.werte.set(`${ID}.regulation.schedule.active`, { val: true, ack: true });
                 const zwei = await frage(a, 'wochenplanOeffnen', { device: ID });
                 await frage(a, 'wochenplanEntwurf', { device: ID, token: zwei.token, program: v.program });
-                expect(await frage(a, 'wochenplanSpeichern', { device: ID, token: zwei.token })).to.eql({ ok: true, einschaltenNoetig: false });
+                expect(await frage(a, 'wochenplanSpeichern', { device: ID, token: zwei.token })).to.eql({
+                    ok: true,
+                    einschaltenNoetig: false,
+                });
             });
 
             it('wochenplanSpeichern: Fehler des Entwurfs als {error} in Systemsprache, der Entwurf bleibt offen', async () => {
                 const { a } = await mitRegelung();
                 const { token } = await frage(a, 'wochenplanOeffnen', { device: ID });
                 const plan = [{ day: 'Mon', time: '06:00', type: 'komfort' }];
-                await frage(a, 'wochenplanEntwurf', { device: ID, token, program: plan, abwesenheit: { aktiv: true, von: '2026-12-27T00:00', bis: '2026-12-26T00:00', szene: 'abwesend' } });
+                await frage(a, 'wochenplanEntwurf', {
+                    device: ID,
+                    token,
+                    program: plan,
+                    abwesenheit: { aktiv: true, von: '2026-12-27T00:00', bis: '2026-12-26T00:00', szene: 'abwesend' },
+                });
                 expect(await frage(a, 'wochenplanSpeichern', { device: ID, token })).to.eql({
                     error: 'Der Wochenplan wurde nicht gespeichert: Abwesenheit: Das Ende muss nach dem Beginn liegen.',
                 });
@@ -1383,9 +1557,13 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 expect(a.gesetzt).to.eql([]);
                 // leerer Plan
                 await frage(a, 'wochenplanEntwurf', { device: ID, token, program: [] });
-                expect((await frage(a, 'wochenplanSpeichern', { device: ID, token })).error).to.contain('der Plan hat keinen Schaltpunkt');
+                expect((await frage(a, 'wochenplanSpeichern', { device: ID, token })).error).to.contain(
+                    'der Plan hat keinen Schaltpunkt',
+                );
                 // Kennung eines anderen Geraets
-                expect((await frage(a, 'wochenplanSpeichern', { device: 'anderes', token })).error).to.equal(oberflaeche.TEXTE.zpKeinEntwurf.de);
+                expect((await frage(a, 'wochenplanSpeichern', { device: 'anderes', token })).error).to.equal(
+                    oberflaeche.TEXTE.zpKeinEntwurf.de,
+                );
                 // korrigiert: wird gespeichert
                 await frage(a, 'wochenplanEntwurf', { device: ID, token, program: plan });
                 expect((await frage(a, 'wochenplanSpeichern', { device: ID, token })).ok).to.equal(true);
@@ -1393,51 +1571,99 @@ describe('Device-Manager: Regelung auf der Karte', () => {
 
             it('wochenplanSchalten schaltet schedule.active ohne ack', async () => {
                 const { a } = await mitRegelung({ 'regulation.schedule.active': false });
-                expect(await frage(a, 'wochenplanSchalten', { device: ID, aktiv: true })).to.eql({ ok: true, aktiv: true });
-                expect(await frage(a, 'wochenplanSchalten', { device: ID, aktiv: false })).to.eql({ ok: true, aktiv: false });
-                expect(geschrieben(a, 'regulation.schedule.active')).to.eql([{ val: true, ack: false }, { val: false, ack: false }]);
+                expect(await frage(a, 'wochenplanSchalten', { device: ID, aktiv: true })).to.eql({
+                    ok: true,
+                    aktiv: true,
+                });
+                expect(await frage(a, 'wochenplanSchalten', { device: ID, aktiv: false })).to.eql({
+                    ok: true,
+                    aktiv: false,
+                });
+                expect(geschrieben(a, 'regulation.schedule.active')).to.eql([
+                    { val: true, ack: false },
+                    { val: false, ack: false },
+                ]);
                 expect((await frage(a, 'wochenplanSchalten', { device: 'x', aktiv: true })).error).to.be.a('string');
             });
 
             it('wochenplanKopie / wochenplanEinfuegen: Text hin und zurueck, geprueft; leer leert den Plan; die Vorlage geht nicht ueber Befehle', async () => {
                 const alt = '{"von":1798326000000,"bis":1798930800000,"szene":"abwesend"}';
-                const { a } = await mitRegelung({ 'regulation.schedule.weekJson': werk, 'regulation.schedule.absenceJson': alt, 'regulation.schedule.active': false });
+                const { a } = await mitRegelung({
+                    'regulation.schedule.weekJson': werk,
+                    'regulation.schedule.absenceJson': alt,
+                    'regulation.schedule.active': false,
+                });
                 const kopie = await frage(a, 'wochenplanKopie', { device: ID });
                 // altes JSON der Abwesenheit wird gelesen, heraus geht nur `level`
-                expect(kopie).to.eql({ week: werk, absence: '{"from":1798326000000,"to":1798930800000,"level":"abwesend"}' });
-                expect(await frage(a, 'wochenplanEinfuegen', { device: ID, week: kopie.week })).to.eql({ ok: true, einschaltenNoetig: true });
+                expect(kopie).to.eql({
+                    week: werk,
+                    absence: '{"from":1798326000000,"to":1798930800000,"level":"abwesend"}',
+                });
+                expect(await frage(a, 'wochenplanEinfuegen', { device: ID, week: kopie.week })).to.eql({
+                    ok: true,
+                    einschaltenNoetig: true,
+                });
                 expect(geschrieben(a, 'regulation.schedule.weekJson')).to.eql([{ val: werk, ack: false }]);
                 // unbekannte Stufe, kein JSON: Fehler im Klartext, nichts geschrieben
                 const fremd = JSON.stringify([[{ t: 0, s: 'party' }], [], [], [], [], [], []]);
                 expect((await frage(a, 'wochenplanEinfuegen', { device: ID, week: fremd })).error).to.equal(
                     'Der Wochenplan wurde nicht gespeichert: Montag: Temperaturstufe „party“ gibt es nicht',
                 );
-                expect((await frage(a, 'wochenplanEinfuegen', { device: ID, week: '{kaputt' })).error).to.contain('nicht gespeichert');
+                expect((await frage(a, 'wochenplanEinfuegen', { device: ID, week: '{kaputt' })).error).to.contain(
+                    'nicht gespeichert',
+                );
                 expect((await frage(a, 'wochenplanEinfuegen', { device: ID })).error).to.contain('nicht gespeichert');
                 expect(geschrieben(a, 'regulation.schedule.weekJson')).to.have.length(1);
                 // leerer Text leert den Plan
-                expect(await frage(a, 'wochenplanEinfuegen', { device: ID, week: '' })).to.eql({ ok: true, einschaltenNoetig: false });
+                expect(await frage(a, 'wochenplanEinfuegen', { device: ID, week: '' })).to.eql({
+                    ok: true,
+                    einschaltenNoetig: false,
+                });
                 expect(geschrieben(a, 'regulation.schedule.weekJson')[1]).to.eql({ val: '', ack: false });
                 // ohne Plan: leere Texte
                 const { a: ohne } = await mitRegelung();
                 expect(await frage(ohne, 'wochenplanKopie', { device: ID })).to.eql({ week: '', absence: '' });
                 for (const b of ['wochenplanKopie', 'wochenplanEinfuegen', 'wochenplanSchalten']) {
-                    expect(await frage(a, b, { device: 'vorlage', week: werk }), b).to.eql({ error: oberflaeche.TEXTE.zpVorlageNicht.de });
+                    expect(await frage(a, b, { device: 'vorlage', week: werk }), b).to.eql({
+                        error: oberflaeche.TEXTE.zpVorlageNicht.de,
+                    });
                 }
             });
 
             it('Plan der Vorlage: Editor ohne Geraet - nichts wird geschrieben, der gepruefte Plan kommt als Text zurueck', async () => {
                 const { a } = await mitRegelung();
-                a.config.regelStufen = [{ name: 'Wach', soll: 20 }, { name: 'Ruhe', soll: 17 }];
-                const eigen = JSON.stringify([[{ t: 0, s: 'ruhe' }, { t: 420, s: 'wach' }], [], [], [], [], [], []]);
+                a.config.regelStufen = [
+                    { name: 'Wach', soll: 20 },
+                    { name: 'Ruhe', soll: 17 },
+                ];
+                const eigen = JSON.stringify([
+                    [
+                        { t: 0, s: 'ruhe' },
+                        { t: 420, s: 'wach' },
+                    ],
+                    [],
+                    [],
+                    [],
+                    [],
+                    [],
+                    [],
+                ]);
                 const r = await frage(a, 'wochenplanOeffnen', { device: 'vorlage', week: eigen });
                 expect(r.url).to.contain('device=vorlage&token=');
                 const info = await frage(a, 'wochenplanInfo', { device: 'vorlage', token: r.token });
                 expect(info.types.map(t => t.type)).to.eql(['wach', 'ruhe']);
-                expect(info.program).to.eql([{ day: 'Mon', time: '00:00', type: 'ruhe' }, { day: 'Mon', time: '07:00', type: 'wach' }]);
+                expect(info.program).to.eql([
+                    { day: 'Mon', time: '00:00', type: 'ruhe' },
+                    { day: 'Mon', time: '07:00', type: 'wach' },
+                ]);
                 expect(info).to.include({ ohneAbwesenheit: true, planAktiv: true, faikoutAuto: false });
                 const neu = [{ day: 'Tue', time: '06:00', type: 'wach' }];
-                await frage(a, 'wochenplanEntwurf', { device: 'vorlage', token: r.token, program: neu, abwesenheit: { aktiv: true, von: 'x', bis: 'y' } });
+                await frage(a, 'wochenplanEntwurf', {
+                    device: 'vorlage',
+                    token: r.token,
+                    program: neu,
+                    abwesenheit: { aktiv: true, von: 'x', bis: 'y' },
+                });
                 expect(await frage(a, 'wochenplanSpeichern', { device: 'vorlage', token: r.token })).to.eql({
                     ok: true,
                     einschaltenNoetig: false,
@@ -1445,8 +1671,14 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 });
                 expect(a.gesetzt).to.eql([]);
                 // ungespeicherte Stufen aus dem Formular gelten fuer diesen Entwurf
-                const f = await frage(a, 'wochenplanOeffnen', { device: 'vorlage', week: '', stufen: [{ name: 'Neu', soll: 23 }] });
-                expect((await frage(a, 'wochenplanInfo', { device: 'vorlage', token: f.token })).types.map(t => t.type)).to.eql(['neu']);
+                const f = await frage(a, 'wochenplanOeffnen', {
+                    device: 'vorlage',
+                    week: '',
+                    stufen: [{ name: 'Neu', soll: 23 }],
+                });
+                expect(
+                    (await frage(a, 'wochenplanInfo', { device: 'vorlage', token: f.token })).types.map(t => t.type),
+                ).to.eql(['neu']);
             });
 
             it('"Vorgabeplan laden" nimmt den Plan der Vorlage (regelPlanVorlage), sonst den Werksplan', async () => {
@@ -1455,13 +1687,25 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 const programm = async () => (await frage(a, 'wochenplanVorgabe', { device: ID, token })).program;
                 const werksprogramm = oberflaeche.planZuProgramm(JSON.parse(werk));
                 expect(await programm()).to.eql(werksprogramm);
-                a.config.regelPlanVorlage = JSON.stringify([[{ t: 300, s: 'komfort' }], [], [], [], [], [], [{ t: 600, s: 'aus' }]]);
+                a.config.regelPlanVorlage = JSON.stringify([
+                    [{ t: 300, s: 'komfort' }],
+                    [],
+                    [],
+                    [],
+                    [],
+                    [],
+                    [{ t: 600, s: 'aus' }],
+                ]);
                 expect(await programm()).to.eql([
                     { day: 'Mon', time: '05:00', type: 'komfort' },
                     { day: 'Sun', time: '10:00', type: 'aus' },
                 ]);
                 // passt die Vorlage nicht zu den Stufen dieses Geraets (oder ist sie kaputt): Werksplan
-                for (const kaputt of [JSON.stringify([[{ t: 0, s: 'gibtsnicht' }], [], [], [], [], [], []]), '{kaputt', '   ']) {
+                for (const kaputt of [
+                    JSON.stringify([[{ t: 0, s: 'gibtsnicht' }], [], [], [], [], [], []]),
+                    '{kaputt',
+                    '   ',
+                ]) {
                     a.config.regelPlanVorlage = kaputt;
                     expect(await programm(), kaputt).to.eql(werksprogramm);
                 }
@@ -1519,7 +1763,13 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 // ohne Plan: planFehlt, leere Tage (immer Arrays), kein Stand
                 const { a: ohne } = await mitRegelung();
                 const o1 = (await frage(ohne, 'zeitplaeneListe', {})).geraete[0];
-                expect(o1).to.include({ planFehlt: true, naechster: null, naechsteStufe: '', stufe: '', stufenQuelle: 'vorlage' });
+                expect(o1).to.include({
+                    planFehlt: true,
+                    naechster: null,
+                    naechsteStufe: '',
+                    stufe: '',
+                    stufenQuelle: 'vorlage',
+                });
                 // den frueheren Haken gibt es in keiner Antwort mehr
                 expect('individuell' in o1).to.equal(false);
                 expect(o1.woche).to.eql([[], [], [], [], [], [], []]);
@@ -1529,9 +1779,23 @@ describe('Device-Manager: Regelung auf der Karte', () => {
             });
 
             it('Balken: ein Tag ohne Schaltpunkt traegt die Stufe des Vortags, ueber die Wochengrenze hinweg', () => {
-                const b = zeitplaene.balken([[], [{ t: 480, s: 'a' }], [], [], [{ t: 0, s: 'b' }, { t: 600, s: 'b' }], [], []]);
+                const b = zeitplaene.balken([
+                    [],
+                    [{ t: 480, s: 'a' }],
+                    [],
+                    [],
+                    [
+                        { t: 0, s: 'b' },
+                        { t: 600, s: 'b' },
+                    ],
+                    [],
+                    [],
+                ]);
                 expect(b[0]).to.eql([{ von: 0, bis: 1440, stufe: 'b' }]); // Montag: gilt noch vom Freitag
-                expect(b[1]).to.eql([{ von: 0, bis: 480, stufe: 'b' }, { von: 480, bis: 1440, stufe: 'a' }]);
+                expect(b[1]).to.eql([
+                    { von: 0, bis: 480, stufe: 'b' },
+                    { von: 480, bis: 1440, stufe: 'a' },
+                ]);
                 expect(b[2]).to.eql([{ von: 0, bis: 1440, stufe: 'a' }]);
                 expect(b[4]).to.eql([{ von: 0, bis: 1440, stufe: 'b' }]); // Schaltpunkt ohne Wechsel: ein Balken
                 expect(zeitplaene.balken(null)).to.eql([[], [], [], [], [], [], []]);
@@ -1539,10 +1803,38 @@ describe('Device-Manager: Regelung auf der Karte', () => {
 
             it('regelUebersicht: Kurzstand und Live-Werte je Geraet', async () => {
                 const { a } = await mitRegelung({ 'regulation.humidity.dewPoint': 10.4 });
-                a.config.regelGeraete = [{ geraet: ID, betrieb: 'faikout', untergrenze: 45, stufen: [{ name: 'Tag', soll: 22 }], strategie: '' }];
+                a.config.regelGeraete = [
+                    {
+                        geraet: ID,
+                        betrieb: 'faikout',
+                        untergrenze: 45,
+                        stufen: [{ name: 'Tag', soll: 22 }],
+                        strategie: '',
+                    },
+                ];
                 const r = await frage(a, 'regelUebersicht', {});
                 expect(Object.keys(r)).to.eql(['sprache', 'geraete']);
-                expect(r.geraete).to.eql([
+                // seit 1.2.7 zusaetzlich Raum, Anlage, Plan und Solarueberschuss (Reiter "Räume & Zeitpläne", "Solarüberschuss")
+                const NEU = [
+                    'raumQuelle',
+                    'raumArt',
+                    'raumZiel',
+                    'korrektur',
+                    'anlageSoll',
+                    'an',
+                    'planAktiv',
+                    'stufe',
+                    'aussenMittel',
+                    'verbrauchW',
+                    'ueAktiv',
+                    'ueZustand',
+                    'ueWartet',
+                ];
+                expect(r.geraete[0]).to.include.keys(NEU);
+                expect(r.geraete[0]).to.include({ an: true, anlageSoll: 21 });
+                expect(
+                    r.geraete.map(g => Object.fromEntries(Object.entries(g).filter(([k]) => !NEU.includes(k)))),
+                ).to.eql([
                     {
                         id: ID,
                         name: 'Wohnzimmer AC',
@@ -1585,7 +1877,8 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     return { token: r.token, info: await frage(a, 'wochenplanInfo', { device, token: r.token }) };
                 };
                 /** Stufen so, wie sie der Editor zeigt: ID, Name, Farbe hell/dunkel - in seiner Reihenfolge. */
-                const ausEditor = info => info.types.map(t => [t.type, t.label, info.farben.hell[t.type], info.farben.dunkel[t.type]]);
+                const ausEditor = info =>
+                    info.types.map(t => [t.type, t.label, info.farben.hell[t.type], info.farben.dunkel[t.type]]);
                 const ausListe = stufen => stufen.map(e => [e.id, e.name, e.farbe.hell, e.farbe.dunkel]);
 
                 it('Geraet folgt der Vorlage: Editor und Reiter zeigen genau die Stufen der Vorlage (IDs, Namen, Farben, Reihenfolge)', async () => {
@@ -1620,11 +1913,23 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     // ein stehengebliebenes `individuell: false` aendert daran nichts mehr
                     a.config.regelGeraete = [{ geraet: 'Wohnzimmer AC', individuell: false, stufen: TAG_NACHT }];
                     expect((await editor(a, ID)).info.stufenQuelle).to.equal('eigen');
-                    expect(liste.stufen.vorlage.map(e => e.name)).to.eql(['Komfort', 'Absenken', 'Abwesend', 'Aus', 'Party']);
+                    expect(liste.stufen.vorlage.map(e => e.name)).to.eql([
+                        'Komfort',
+                        'Absenken',
+                        'Abwesend',
+                        'Aus',
+                        'Party',
+                    ]);
                     // keine eigene Liste (z. B. nach "Auf die Vorlage zuruecksetzen"): es gelten die Stufen der Vorlage - und so steht es da
                     a.config.regelGeraete = [{ geraet: 'Wohnzimmer AC', stufen: [] }];
                     const leer = await editor(a, ID);
-                    expect(leer.info.types.map(t => t.type)).to.eql(['komfort', 'absenken', 'abwesend', 'aus', 'stufe_5']);
+                    expect(leer.info.types.map(t => t.type)).to.eql([
+                        'komfort',
+                        'absenken',
+                        'abwesend',
+                        'aus',
+                        'stufe_5',
+                    ]);
                     expect(leer.info.stufenQuelle).to.equal('vorlage');
                 });
 
@@ -1653,9 +1958,17 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     expect(info.stufenNeu).to.contain('„Stufe 5“').and.to.contain('Speichere zuerst die Einstellungen');
                     expect(info.neuMarke).to.equal('neu – erst speichern');
                     expect(info.program).to.have.length(31);
-                    expect(liste.geraete[0]).to.include({ planFehlt: false, stufeName: liste.geraete[0].stufe === 'komfort' ? 'Wohlfühlen' : 'Sparen' });
+                    expect(liste.geraete[0]).to.include({
+                        planFehlt: false,
+                        stufeName: liste.geraete[0].stufe === 'komfort' ? 'Wohlfühlen' : 'Sparen',
+                    });
                     // ohne Formular (Geraetekarte): der gespeicherte Stand
-                    expect((await editor(a, ID)).info.types.map(t => t.label)).to.eql(['Komfort', 'Absenken', 'Abwesend', 'Aus']);
+                    expect((await editor(a, ID)).info.types.map(t => t.label)).to.eql([
+                        'Komfort',
+                        'Absenken',
+                        'Abwesend',
+                        'Aus',
+                    ]);
                     // Formular: im Reiter Zeitplaene eben eine Stufe der Anlage geaendert - eigene Stufen, noch ungespeichert
                     const eigen = { regelStufen: [], regelGeraete: [{ geraet: ID, stufen: TAG_NACHT }] };
                     const e = await editor(a, ID, eigen);
@@ -1663,7 +1976,9 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     expect(e.info.stufenQuelle).to.equal('eigen');
                     expect(e.info.types.every(t => t.neu)).to.equal(true);
                     expect(e.info.stufenNeu).to.contain('Tag, Nacht');
-                    expect((await frage(a, 'zeitplaeneListe', { formular: eigen })).geraete[0]).to.include({ stufenQuelle: 'eigen' });
+                    expect((await frage(a, 'zeitplaeneListe', { formular: eigen })).geraete[0]).to.include({
+                        stufenQuelle: 'eigen',
+                    });
                     // ... und "Auf die Vorlage zuruecksetzen" (leere Liste im Formular) fuehrt sofort zurueck, auch wenn eigene gespeichert sind
                     a.config.regelGeraete = [{ geraet: ID, stufen: TAG_NACHT }];
                     const zurueck = { regelStufen: [], regelGeraete: [{ geraet: ID, stufen: [] }] };
@@ -1675,24 +1990,62 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     // leere Liste im Formular = Werksstufen, auch wenn andere gespeichert sind
                     a.config.regelStufen = FUENF;
                     const werkF = { regelStufen: [], regelGeraete: [] };
-                    expect((await editor(a, ID, werkF)).info.types.map(t => t.type)).to.eql(['komfort', 'absenken', 'abwesend', 'aus']);
-                    expect((await editor(a, 'vorlage', werkF)).info.types.map(t => t.type)).to.eql(['komfort', 'absenken', 'abwesend', 'aus']);
+                    expect((await editor(a, ID, werkF)).info.types.map(t => t.type)).to.eql([
+                        'komfort',
+                        'absenken',
+                        'abwesend',
+                        'aus',
+                    ]);
+                    expect((await editor(a, 'vorlage', werkF)).info.types.map(t => t.type)).to.eql([
+                        'komfort',
+                        'absenken',
+                        'abwesend',
+                        'aus',
+                    ]);
                     expect((await frage(a, 'zeitplaeneListe', { formular: werkF })).stufen.vorlage).to.have.length(4);
                 });
 
                 it('eigene Stufen zurueckgesetzt, der Plan benutzt sie noch: mit der Ersatzwahl des Formulars bleibt die Vorschau lesbar', async () => {
-                    const planEigen = JSON.stringify([[{ t: 0, s: 'nacht' }, { t: 420, s: 'tag' }, { t: 1320, s: 'nacht' }], [], [], [], [], [], []]);
+                    const planEigen = JSON.stringify([
+                        [
+                            { t: 0, s: 'nacht' },
+                            { t: 420, s: 'tag' },
+                            { t: 1320, s: 'nacht' },
+                        ],
+                        [],
+                        [],
+                        [],
+                        [],
+                        [],
+                        [],
+                    ]);
                     const { a } = await mitRegelung({ 'regulation.schedule.weekJson': planEigen });
                     a.config.regelGeraete = [{ geraet: ID, stufen: TAG_NACHT }];
                     // ohne Ersatzwahl: der Plan passt nicht zur Vorlage - genau das soll die Rueckfrage der Seite verhindern
-                    const ohne = (await frage(a, 'zeitplaeneListe', { formular: { regelStufen: [], regelGeraete: [{ geraet: ID, stufen: [] }] } })).geraete[0];
+                    const ohne = (
+                        await frage(a, 'zeitplaeneListe', {
+                            formular: { regelStufen: [], regelGeraete: [{ geraet: ID, stufen: [] }] },
+                        })
+                    ).geraete[0];
                     expect(ohne.planFehlt).to.equal(true);
                     expect(ohne.planFehler).to.contain('tag');
                     expect(ohne.planStufen).to.have.members(['tag', 'nacht']);
                     // mit Ersatzwahl (stufenErsatz in der Zeile des Formulars): Vorschau wie nach "Speichern", Hinweis je Stufe
-                    const mit = (await frage(a, 'zeitplaeneListe', { formular: { regelStufen: [], regelGeraete: [{ geraet: ID, stufen: [], stufenErsatz: { tag: 'komfort', nacht: 'absenken' } }] } })).geraete[0];
+                    const mit = (
+                        await frage(a, 'zeitplaeneListe', {
+                            formular: {
+                                regelStufen: [],
+                                regelGeraete: [
+                                    { geraet: ID, stufen: [], stufenErsatz: { tag: 'komfort', nacht: 'absenken' } },
+                                ],
+                            },
+                        })
+                    ).geraete[0];
                     expect(mit).to.include({ stufenQuelle: 'vorlage', planFehlt: false, planFehler: '' });
-                    expect(mit.ersatz.map(e => `${e.vonName}>${e.nachName}`)).to.have.members(['Tag>Komfort', 'Nacht>Absenken']);
+                    expect(mit.ersatz.map(e => `${e.vonName}>${e.nachName}`)).to.have.members([
+                        'Tag>Komfort',
+                        'Nacht>Absenken',
+                    ]);
                     expect([...new Set(mit.woche[0].map(x => x.stufe))]).to.have.members(['absenken', 'komfort']);
                     // der Datenpunkt bleibt bis zum Speichern, wie er ist
                     expect(a.gesetzt).to.eql([]);
@@ -1700,31 +2053,64 @@ describe('Device-Manager: Regelung auf der Karte', () => {
 
                 it('fehlerhafte Stufen im Formular: der Editor oeffnet nicht mit einer anderen Liste, sondern sagt es', async () => {
                     const { a } = await mitRegelung();
-                    const doppelt = { regelStufen: [{ name: 'A', soll: 20 }, { name: 'A', soll: 21 }], regelGeraete: [] };
+                    const doppelt = {
+                        regelStufen: [
+                            { name: 'A', soll: 20 },
+                            { name: 'A', soll: 21 },
+                        ],
+                        regelGeraete: [],
+                    };
                     const r = await frage(a, 'wochenplanOeffnen', { device: ID, formular: doppelt });
-                    expect(r.error).to.contain('Die Temperaturstufen im Formular sind fehlerhaft').and.to.contain('Berichtige sie zuerst dort');
+                    expect(r.error)
+                        .to.contain('Die Temperaturstufen im Formular sind fehlerhaft')
+                        .and.to.contain('Berichtige sie zuerst dort');
                     // die Liste bleibt benutzbar (gespeicherter Stand)
                     expect((await frage(a, 'zeitplaeneListe', { formular: doppelt })).stufen.vorlage).to.have.length(4);
                 });
 
                 it('Plan mit ungespeicherter Stufe: nichts wird geschrieben, die Meldung sagt, was zu tun ist; mit gespeicherten Stufen wird geschrieben', async () => {
                     const { a } = await mitRegelung({ 'regulation.schedule.weekJson': werk });
-                    const formular = { regelStufen: [...FUENF.slice(0, 4), { id: 'stufe_5', name: 'Party', soll: 23 }], regelGeraete: [] };
+                    const formular = {
+                        regelStufen: [...FUENF.slice(0, 4), { id: 'stufe_5', name: 'Party', soll: 23 }],
+                        regelGeraete: [],
+                    };
                     const { token } = await editor(a, ID, formular);
                     // die Seite laesst die neue Stufe nicht waehlen; kommt sie trotzdem, lehnt der Adapter ab
-                    const mitNeu = [{ day: 'Mon', time: '06:00', type: 'komfort' }, { day: 'Sat', time: '20:00', type: 'stufe_5' }];
-                    expect(await frage(a, 'wochenplanEntwurf', { device: ID, token, program: mitNeu, abwesenheit: {} })).to.eql({ ok: true, count: 2 });
+                    const mitNeu = [
+                        { day: 'Mon', time: '06:00', type: 'komfort' },
+                        { day: 'Sat', time: '20:00', type: 'stufe_5' },
+                    ];
+                    expect(
+                        await frage(a, 'wochenplanEntwurf', { device: ID, token, program: mitNeu, abwesenheit: {} }),
+                    ).to.eql({ ok: true, count: 2 });
                     const nein = await frage(a, 'wochenplanSpeichern', { device: ID, token });
                     expect(nein.error).to.equal(
                         'Speichere zuerst die Einstellungen – die Temperaturstufe „Party“ ist neu und gilt erst danach. Der Plan wurde nicht geschrieben.',
                     );
                     expect(a.gesetzt).to.eql([]);
                     // der Entwurf lebt weiter: Stufe austauschen, uebernehmen
-                    const ohneNeu = [{ day: 'Mon', time: '06:00', type: 'komfort' }, { day: 'Sat', time: '20:00', type: 'absenken' }];
+                    const ohneNeu = [
+                        { day: 'Mon', time: '06:00', type: 'komfort' },
+                        { day: 'Sat', time: '20:00', type: 'absenken' },
+                    ];
                     await frage(a, 'wochenplanEntwurf', { device: ID, token, program: ohneNeu, abwesenheit: {} });
-                    expect(await frage(a, 'wochenplanSpeichern', { device: ID, token })).to.eql({ ok: true, einschaltenNoetig: false });
+                    expect(await frage(a, 'wochenplanSpeichern', { device: ID, token })).to.eql({
+                        ok: true,
+                        einschaltenNoetig: false,
+                    });
                     expect(geschrieben(a, 'regulation.schedule.weekJson')).to.eql([
-                        { val: JSON.stringify([[{ t: 360, s: 'komfort' }], [], [], [], [], [{ t: 1200, s: 'absenken' }], []]), ack: false },
+                        {
+                            val: JSON.stringify([
+                                [{ t: 360, s: 'komfort' }],
+                                [],
+                                [],
+                                [],
+                                [],
+                                [{ t: 1200, s: 'absenken' }],
+                                [],
+                            ]),
+                            ack: false,
+                        },
                     ]);
                     // auch eine Abwesenheit mit der neuen Stufe wird nicht geschrieben
                     a.gesetzt = [];
@@ -1733,15 +2119,24 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                         device: ID,
                         token: zwei.token,
                         program: ohneNeu,
-                        abwesenheit: { aktiv: true, von: '2030-01-01T00:00', bis: '2030-01-08T00:00', szene: 'stufe_5' },
+                        abwesenheit: {
+                            aktiv: true,
+                            von: '2030-01-01T00:00',
+                            bis: '2030-01-08T00:00',
+                            szene: 'stufe_5',
+                        },
                     });
-                    expect((await frage(a, 'wochenplanSpeichern', { device: ID, token: zwei.token })).error).to.contain('„Party“');
+                    expect((await frage(a, 'wochenplanSpeichern', { device: ID, token: zwei.token })).error).to.contain(
+                        '„Party“',
+                    );
                     expect(a.gesetzt).to.eql([]);
                     // Plan der Vorlage (Formularwert): die neue Stufe ist erlaubt - beides gilt erst mit "Speichern"
                     const v = await editor(a, 'vorlage', formular);
                     expect(v.info.types.some(t => t.neu)).to.equal(false);
                     await frage(a, 'wochenplanEntwurf', { device: 'vorlage', token: v.token, program: mitNeu });
-                    expect((await frage(a, 'wochenplanSpeichern', { device: 'vorlage', token: v.token })).week).to.contain('stufe_5');
+                    expect(
+                        (await frage(a, 'wochenplanSpeichern', { device: 'vorlage', token: v.token })).week,
+                    ).to.contain('stufe_5');
                     expect(a.gesetzt).to.eql([]);
                 });
 
@@ -1749,7 +2144,10 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     const plan = JSON.stringify([[{ t: 0, s: 'komfort' }], [], [], [], [], [], []]);
                     const jetzt = Date.now();
                     const abw = JSON.stringify({ from: jetzt - 3600000, to: jetzt + 7200000, level: 'abwesend' });
-                    const { a } = await mitRegelung({ 'regulation.schedule.weekJson': plan, 'regulation.schedule.absenceJson': abw });
+                    const { a } = await mitRegelung({
+                        'regulation.schedule.weekJson': plan,
+                        'regulation.schedule.absenceJson': abw,
+                    });
                     const g = (await frage(a, 'zeitplaeneListe', {})).geraete[0];
                     expect(g.planStufen).to.have.members(['komfort', 'abwesend']);
                     expect(g.wochenStufen).to.eql(['komfort']);
@@ -1758,14 +2156,28 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     expect(g.stufe).to.equal('abwesend');
                     // ohne laufende Abwesenheit kein Ende
                     const spaeter = JSON.stringify({ from: jetzt + 3600000, to: jetzt + 7200000, level: 'abwesend' });
-                    const { a: b } = await mitRegelung({ 'regulation.schedule.weekJson': plan, 'regulation.schedule.absenceJson': spaeter });
+                    const { a: b } = await mitRegelung({
+                        'regulation.schedule.weekJson': plan,
+                        'regulation.schedule.absenceJson': spaeter,
+                    });
                     const h = (await frage(b, 'zeitplaeneListe', {})).geraete[0];
                     expect(h.abwesendBis).to.equal(null);
                     expect(h.abwesenheitStufe).to.equal('abwesend');
                 });
 
                 it('entfernte Stufe mit Ersatzwahl: Reiter und Editor zeigen den Plan wie nach dem Speichern, geschrieben wird dabei nichts', async () => {
-                    const plan = JSON.stringify([[{ t: 0, s: 'abwesend' }, { t: 420, s: 'komfort' }], [], [], [], [], [], []]);
+                    const plan = JSON.stringify([
+                        [
+                            { t: 0, s: 'abwesend' },
+                            { t: 420, s: 'komfort' },
+                        ],
+                        [],
+                        [],
+                        [],
+                        [],
+                        [],
+                        [],
+                    ]);
                     const { a } = await mitRegelung({ 'regulation.schedule.weekJson': plan });
                     // gespeichert: Werksstufen. Formular: "Abwesend" entfernt, Ersatz "Absenken" (steht an der Ersatzstufe)
                     const formular = {
@@ -1780,7 +2192,9 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     const g = liste.geraete[0];
                     expect(g).to.include({ planFehlt: false, planFehler: '' });
                     expect(g.planStufen).to.eql(['abwesend', 'komfort']); // was der hinterlegte Plan wirklich nennt
-                    expect(g.ersatz).to.eql([{ von: 'abwesend', nach: 'absenken', vonName: 'Abwesend', nachName: 'Absenken' }]);
+                    expect(g.ersatz).to.eql([
+                        { von: 'abwesend', nach: 'absenken', vonName: 'Abwesend', nachName: 'Absenken' },
+                    ]);
                     expect(g.woche[0][0]).to.eql({ von: 0, bis: 420, stufe: 'absenken' });
                     const { info } = await editor(a, ID, formular);
                     expect(info.program).to.eql([
@@ -1789,7 +2203,10 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                     ]);
                     expect(a.gesetzt).to.eql([]);
                     // ohne Ersatzwahl bleibt es bei der Meldung "Plan passt nicht"
-                    const ohne = { regelStufen: formular.regelStufen.map(e => ({ ...e, ersetzt: undefined })), regelGeraete: [] };
+                    const ohne = {
+                        regelStufen: formular.regelStufen.map(e => ({ ...e, ersetzt: undefined })),
+                        regelGeraete: [],
+                    };
                     const o1 = (await frage(a, 'zeitplaeneListe', { formular: ohne })).geraete[0];
                     expect(o1.planFehlt).to.equal(true);
                     expect(o1.planFehler).to.contain('abwesend');
@@ -1801,14 +2218,21 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 it('"Vorgabeplan laden" im Editor nimmt den Plan der Vorlage aus dem Formular', async () => {
                     const { a } = await mitRegelung();
                     const eigen = JSON.stringify([[{ t: 300, s: 'aus' }], [], [], [], [], [], []]);
-                    const { token } = await editor(a, ID, { regelStufen: [], regelGeraete: [], regelPlanVorlage: eigen });
-                    expect((await frage(a, 'wochenplanVorgabe', { device: ID, token })).program).to.eql([{ day: 'Mon', time: '05:00', type: 'aus' }]);
+                    const { token } = await editor(a, ID, {
+                        regelStufen: [],
+                        regelGeraete: [],
+                        regelPlanVorlage: eigen,
+                    });
+                    expect((await frage(a, 'wochenplanVorgabe', { device: ID, token })).program).to.eql([
+                        { day: 'Mon', time: '05:00', type: 'aus' },
+                    ]);
                 });
 
                 it('Farben: die Karten der Stufen (Stufen.tsx) und der Reiter (Zeitplaene.tsx) benutzen die Tabelle des Adapters', () => {
                     const fs = require('node:fs');
                     const pfad = require('node:path');
-                    const lies = datei => fs.readFileSync(pfad.join(__dirname, '..', 'src-admin', 'src', datei), 'utf8');
+                    const lies = datei =>
+                        fs.readFileSync(pfad.join(__dirname, '..', 'src-admin', 'src', datei), 'utf8');
                     const hex = text => (text.match(/#[0-9a-f]{6}/gi) || []).map(x => x.toLowerCase());
                     const adapter = fs.readFileSync(pfad.join(__dirname, '..', 'lib', 'oberflaeche.js'), 'utf8');
                     const tabelle = /const SZENEN_FARBEN = \{[\s\S]*?\n\};/.exec(adapter)[0];
@@ -1828,15 +2252,39 @@ describe('Device-Manager: Regelung auf der Karte', () => {
                 });
 
                 it('Wochenplan-Seite zeigt die Herkunft der Stufen und sperrt ungespeicherte', () => {
-                    const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'admin', 'wochenplan.html'), 'utf8');
-                    for (const teil of ['id="source"', 'info.stufenAus', 'info.stufenNeu', 'unsavedItem(b)', 'info.neuMarke']) {
+                    const html = require('node:fs').readFileSync(
+                        require('node:path').join(__dirname, '..', 'admin', 'wochenplan.html'),
+                        'utf8',
+                    );
+                    for (const teil of [
+                        'id="source"',
+                        'info.stufenAus',
+                        'info.stufenNeu',
+                        'unsavedItem(b)',
+                        'info.neuMarke',
+                    ]) {
                         expect(html, teil).to.contain(teil);
                     }
                 });
             });
 
             it('Texte der Befehle in allen Sprachen', () => {
-                for (const k of ['zpUnbekannt', 'zpKeinEntwurf', 'zpVorlageNicht', 'zpKeinDatenpunkt', 'zpSchaltpunkt', 'planVerweis', 'tipWochenplan', 'zpStufeNeu', 'zpStufenFehler', 'pStufenVorlage', 'pStufenEigen', 'pStufenNeu', 'pStufenNeuMehrere', 'pStufeNeuMarke']) {
+                for (const k of [
+                    'zpUnbekannt',
+                    'zpKeinEntwurf',
+                    'zpVorlageNicht',
+                    'zpKeinDatenpunkt',
+                    'zpSchaltpunkt',
+                    'planVerweis',
+                    'tipWochenplan',
+                    'zpStufeNeu',
+                    'zpStufenFehler',
+                    'pStufenVorlage',
+                    'pStufenEigen',
+                    'pStufenNeu',
+                    'pStufenNeuMehrere',
+                    'pStufeNeuMarke',
+                ]) {
                     for (const l of SPRACHEN) {
                         expect(oberflaeche.TEXTE[k][l], `${k} ${l}`).to.be.a('string').and.not.equal('');
                     }
@@ -1845,7 +2293,10 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         });
 
         it('die Wochenplan-Seite liegt im Paket und spricht die richtigen Befehle', () => {
-            const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'admin', 'wochenplan.html'), 'utf8');
+            const html = require('node:fs').readFileSync(
+                require('node:path').join(__dirname, '..', 'admin', 'wochenplan.html'),
+                'utf8',
+            );
             for (const b of ['wochenplanInfo', 'wochenplanEntwurf', 'wochenplanVorgabe']) {
                 expect(html).to.contain(`'${b}'`);
                 expect(oberflaeche.BEFEHLE.has(b)).to.equal(true);
@@ -1853,10 +2304,16 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         });
 
         it('Wochenplan-Seite: Klickzeit auf dem Raster, die Linie bietet keine Blockmitte an', () => {
-            const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'admin', 'wochenplan.html'), 'utf8');
+            const html = require('node:fs').readFileSync(
+                require('node:path').join(__dirname, '..', 'admin', 'wochenplan.html'),
+                'utf8',
+            );
             const teil = /\/\* calc:begin[^*]*\*\/([\s\S]*?)\/\* calc:end \*\//.exec(html);
             expect(teil, 'Abschnitt calc:begin..calc:end').to.not.equal(null);
-            const f = new Function('STEP', 'DAY', `${teil[1]}; return { snap, minuteFromX, splitOffer, edgeOf };`)(15, 1440);
+            const f = new Function('STEP', 'DAY', `${teil[1]}; return { snap, minuteFromX, splitOffer, edgeOf };`)(
+                15,
+                1440,
+            );
             // Spur 1000 px breit ab x = 100: 8:30 liegt bei 100 + 1000 * 8.5 / 24
             expect(f.minuteFromX(100, 1000, 100 + (1000 * 8.5) / 24, 0)).to.equal(510);
             expect(f.minuteFromX(100, 1000, 100 + (1000 * 8.4) / 24, 2)).to.equal(2 * 1440 + 510);
@@ -1968,7 +2425,12 @@ describe('Device-Manager: Fuehlerkorrektur neben der Solltemperatur', () => {
         const id = [...a.objekte.values()].find(x => x.type === 'device')._id.slice(a.namespace.length + 1);
         expect((await kartenLaden(a)).karten[0].customInfo.schema.items.regelKorrektur).to.equal(undefined);
         for (const rel of ['regulation.sensors.correction', 'regulation.sensors.target']) {
-            a.objekte.set(`${id}.${rel}`, { _id: `${a.namespace}.${id}.${rel}`, type: 'state', common: { type: 'number' }, native: {} });
+            a.objekte.set(`${id}.${rel}`, {
+                _id: `${a.namespace}.${id}.${rel}`,
+                type: 'state',
+                common: { type: 'number' },
+                native: {},
+            });
         }
         const items = (await kartenLaden(a)).karten[0].customInfo.schema.items;
         const e = items.regelKorrektur;
@@ -1985,9 +2447,13 @@ describe('Device-Manager: Fuehlerkorrektur neben der Solltemperatur', () => {
         // Dezimalzeichen der Sprache: Englisch und Chinesisch Punkt, alle anderen Komma
         for (const l of SPRACHEN) {
             const punkt = l === 'en' || l === 'zh-cn';
-            expect(textIn(l, { k: 1.5, z: 21.5 }), l).to.contain(punkt ? '+1.5\u00a0K' : '+1,5\u00a0K').and.to.contain(punkt ? '21.5\u00a0°C' : '21,5\u00a0°C');
+            expect(textIn(l, { k: 1.5, z: 21.5 }), l)
+                .to.contain(punkt ? '+1.5\u00a0K' : '+1,5\u00a0K')
+                .and.to.contain(punkt ? '21.5\u00a0°C' : '21,5\u00a0°C');
         }
-        expect(text({ k: -0.5 })).to.contain('Sensorkorrektur −0,5\u00a0K').and.not.to.contain('Ziel');
+        expect(text({ k: -0.5 }))
+            .to.contain('Sensorkorrektur −0,5\u00a0K')
+            .and.not.to.contain('Ziel');
         for (const l of SPRACHEN) {
             expect(e.text.func[l]).to.be.a('string');
         }

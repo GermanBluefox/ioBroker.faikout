@@ -2277,6 +2277,19 @@ export const TEXTE = {
         uk: 'з віддачі в мережу',
         'zh-cn': '来自馈网功率',
     },
+    vorschauAus: {
+        en: 'mode off – preview',
+        de: 'Modus aus – Vorschau',
+        ru: 'режим выкл. – предпросмотр',
+        pt: 'modo desligado – pré-visualização',
+        nl: 'modus uit – voorbeeld',
+        fr: 'mode inactif – aperçu',
+        it: 'modalità spenta – anteprima',
+        es: 'modo desactivado – vista previa',
+        pl: 'tryb wył. – podgląd',
+        uk: 'режим вимк. – попередній перегляд',
+        'zh-cn': '模式关闭——预览',
+    },
 } satisfies Record<string, Eintrag>;
 
 export type Schluessel = keyof typeof TEXTE;

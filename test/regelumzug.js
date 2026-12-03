@@ -440,7 +440,11 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         );
         const karte = io.items.tabRegelung.items.regelGeraete.custom.items;
         // dieselben Vorgaben wie die Felder der Karte - sonst macht das Oeffnen einer Karte "Speichern" aktiv
-        expect(V).to.eql(Object.fromEntries(karte.filter(f => 'default' in f).map(f => [f.attr, f.default])));
+        // seit 1.2.7 stehen Raumsensor und Frostschutz im Reiter "Räume & Zeitpläne": ihre Vorgaben unter custom.zusatzVorgaben
+        expect(V).to.eql({
+            ...Object.fromEntries(karte.filter(f => 'default' in f).map(f => [f.attr, f.default])),
+            ...io.items.tabRegelung.items.regelGeraete.custom.zusatzVorgaben,
+        });
         const zeilen = [
             { geraet: 'A' },
             {
