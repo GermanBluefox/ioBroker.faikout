@@ -9,5 +9,6 @@ import Rechenweg from './Rechenweg';
 import Raumkorrektur from './Raumkorrektur';
 import Effizienz from './Effizienz';
 import Aussengeraete from './Aussengeraete';
+import Ueberschuss from './Ueberschuss';
 
-export default { KennlinieHeizen, KennlinieKuehlen, Stufen, Feuchte, Erklaerung, Zeitplaene, Geraete, Abschnitt, Rechenweg, Raumkorrektur, Effizienz, Aussengeraete };
+export default { KennlinieHeizen, KennlinieKuehlen, Stufen, Feuchte, Erklaerung, Zeitplaene, Geraete, Abschnitt, Rechenweg, Raumkorrektur, Effizienz, Aussengeraete, Ueberschuss };

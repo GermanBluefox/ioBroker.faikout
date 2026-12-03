@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "Najpierw wpisz „Adres dla modułów” na karcie „Szukaj modułów”.",
   "textMqtthostFehltExtern": "Najpierw wpisz adres zewnętrznego brokera na karcie „Broker MQTT”.",
   "tabMultisplit": "Multisplit",
-  "textMultisplitHinweis": "Kilka jednostek wewnętrznych na jednej jednostce zewnętrznej (multisplit)? Przypisz je w zakładce „Multisplit” – wtedy jednostka zewnętrzna liczy się tylko raz."
+  "textMultisplitHinweis": "Kilka jednostek wewnętrznych na jednej jednostce zewnętrznej (multisplit)? Przypisz je w zakładce „Multisplit” – wtedy jednostka zewnętrzna liczy się tylko raz.",
+  "ueLabelPv": "Moc PV [W] *",
+  "ueLabelEinspeisung": "lub oddawanie do sieci [W]",
+  "ueHilfeEinspeisung": "ma pierwszeństwo przed PV",
+  "ueLabelSoc": "Naładowanie [%] *",
+  "ueLabelAkkuLeistung": "Moc akumulatora (opcjonalnie) [W]",
+  "ueHilfeAkkuLeistung": "„pełny” dopiero poniżej 30 W; puste: wystarczy naładowanie ≥ 99 %",
+  "ueLabelAusgangSoll": "Ustaw wyjście [W]",
+  "ueHilfeAusgangSoll": "jest zapisywane",
+  "ueLabelAusgangIst": "Wartość rzeczywista (opcjonalnie) [W]",
+  "ueHilfeAusgangIst": "sprawdza, czy wartość dotarła",
+  "ueLabelPacks": "Pojedyncze pakiety (ID, przecinek)",
+  "ueLabelZeit": "Znacznik czasu (opcjonalnie)",
+  "ueHilfeZeit": "puste = czas wartości naładowania",
+  "ueFein": "Ustawienia szczegółowe – domyślne zwykle pasują"
 }

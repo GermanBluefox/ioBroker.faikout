@@ -1032,8 +1032,8 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         const knoepfe = (await kartenLaden(a)).karten[0].customInfo.schema.items.regelKnoepfe.items;
         expect(knoepfe.label.text).to.equal(oberflaeche.TEXTE.automatik);
         expect(knoepfe.hinweis.text.de).to.equal('Wirkt sofort – ohne Speichern');
-        expect(dm.REGEL_SCHALTER.map(s => oberflaeche.TEXTE[s.text].de)).to.eql(['Leistungsgrenze', 'Feuchte', 'Wochenplan']);
-        for (const s of dm.REGEL_SCHALTER) {
+        expect(dm.REGEL_SCHALTER.map(s => oberflaeche.TEXTE[s.text].de)).to.eql(['Leistungsgrenze', 'Feuchte', 'Wochenplan', 'Solarüberschuss']);
+        for (const s of dm.REGEL_SCHALTER.filter(x => !x.nurMitUeberschuss)) {
             const z = knoepfe[s.name];
             expect(z).to.include({ type: 'state', control: 'switch', foreign: true, oid: `faikout.0.${ID}.${s.rel}` });
             expect(z.label).to.equal(oberflaeche.TEXTE[s.text]);
@@ -1041,6 +1041,46 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         }
         // keine reinen Symbolknoepfe mehr
         expect(Object.keys(knoepfe)).to.eql(['label', 'hinweis', 'bedarf', 'feuchte', 'plan']);
+    });
+
+    it('Solarueberschuss: Statuszeile und vierter Schalter nur mit eingeschaltetem Solarueberschuss', async () => {
+        const werte = {
+            'regulation.surplus.active': true,
+            'regulation.surplus.state': 'running',
+            'regulation.surplus.direction': 'heat',
+            'regulation.surplus.waitingFor': null,
+            'regulation.surplus.availableW': 410,
+            'regulation.surplus.soc': 97,
+            'regulation.surplus.targetShift': 1.5,
+            'regulation.surplus.powerOn': 300,
+        };
+        // Einstellung aus: weder Zeile noch Schalter
+        const aus = await mitRegelung(werte);
+        const itemsAus = (await kartenLaden(aus.a)).karten[0].customInfo.schema.items;
+        expect(itemsAus.regelUeberschuss).to.equal(undefined);
+        expect(Object.keys(itemsAus.regelKnoepfe.items)).to.not.include('ueberschuss');
+        // Einstellung an
+        const { a } = await mitRegelung(werte);
+        a.config = { ...(a.config || {}), regelUeberschussAktiv: true };
+        const items = (await kartenLaden(a)).karten[0].customInfo.schema.items;
+        const z = items.regelUeberschuss;
+        expect(z.dependsOnStates.s).to.equal(`faikout.0.${ID}.regulation.surplus.state`);
+        expect(z.hidden).to.contain('_states.a?.val === false');
+        expect(Object.keys(items).indexOf('regelUeberschuss')).to.equal(Object.keys(items).indexOf('regelKnoepfe') - 1);
+        const text = h => h.replace(/<svg[\s\S]*?<\/svg>/, '').replace(/<[^>]+>/g, '|');
+        expect(text(muster(z.text.func.de, { s: 'running', r: 'heat', v: 410, c: 97, h: 1.5, e: 300, a: true }))).to.contain('Sonne heizt').and.to.contain('410\u00a0W · 97\u00a0% · +1,5\u00a0K');
+        expect(text(muster(z.text.func.de, { s: 'waiting', w: 'sun', v: 180, e: 300 }))).to.contain('wartet auf Sonne').and.to.contain('180 / 300\u00a0W');
+        expect(text(muster(z.text.func.en, { s: 'balancing', c: 96 }))).to.contain('battery charges full first').and.to.contain('96\u00a0%');
+        expect(text(muster(z.text.func.de, { s: 'running', r: 'cool', v: 520, c: 100, h: -2 }))).to.contain('Sonne kühlt').and.to.contain('−2\u00a0K');
+        const k = items.regelKnoepfe.items.ueberschuss;
+        expect(k).to.include({ type: 'state', control: 'switch', oid: `faikout.0.${ID}.regulation.surplus.active` });
+        expect(k.label.de).to.equal('Solarüberschuss');
+        expect(Object.keys(items.regelKnoepfe.items)).to.eql(['label', 'hinweis', 'bedarf', 'feuchte', 'plan', 'ueberschuss']);
+        for (const l of SPRACHEN) {
+            for (const t of ['solarUeberschuss', 'ueSonneHeizt', 'ueSonneKuehlt', 'ueWartetSonne', 'ueWartetAkku', 'ueWartetZeitplan', 'ueWartetPause', 'ueRaumPasst', 'ueAkkuVoll', 'ueAkkuLeer', 'ueDatenAlt']) {
+                expect(oberflaeche.TEXTE[t][l], `${t} ${l}`).to.be.a('string').and.not.equal('');
+            }
+        }
     });
 
     it('Knoepfe − und + neben dem Schieber schreiben die vorhandenen Datenpunkte regulation.target.down/up', async () => {

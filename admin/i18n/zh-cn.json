@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "请先在“搜索模块”选项卡中填写“模块使用的地址”",
   "textMqtthostFehltExtern": "请先在“MQTT 代理”选项卡中填写外部代理的地址",
   "tabMultisplit": "一拖多",
-  "textMultisplitHinweis": "多台室内机接在一台室外机上（一拖多）？请在“一拖多”选项卡中分配——这样室外机只计一次。"
+  "textMultisplitHinweis": "多台室内机接在一台室外机上（一拖多）？请在“一拖多”选项卡中分配——这样室外机只计一次。",
+  "ueLabelPv": "光伏功率 [W] *",
+  "ueLabelEinspeisung": "或上网功率 [W]",
+  "ueHilfeEinspeisung": "优先于光伏功率",
+  "ueLabelSoc": "电量 [%] *",
+  "ueLabelAkkuLeistung": "电池功率（可选）[W]",
+  "ueHilfeAkkuLeistung": "“充满”需低于 30 W；留空：电量 ≥ 99 % 即可",
+  "ueLabelAusgangSoll": "设置输出 [W]",
+  "ueHilfeAusgangSoll": "会被写入",
+  "ueLabelAusgangIst": "实际值（可选）[W]",
+  "ueHilfeAusgangIst": "检查数值是否生效",
+  "ueLabelPacks": "单个电池包（ID，逗号分隔）",
+  "ueLabelZeit": "时间戳（可选）",
+  "ueHilfeZeit": "留空 = 电量值的时间",
+  "ueFein": "微调 – 默认值通常即可"
 }

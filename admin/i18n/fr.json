@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "Saisissez d’abord l’« Adresse pour les modules » dans l’onglet « Rechercher des modules ».",
   "textMqtthostFehltExtern": "Saisissez d’abord l’adresse du broker externe dans l’onglet « Broker MQTT ».",
   "tabMultisplit": "Multisplit",
-  "textMultisplitHinweis": "Plusieurs unités intérieures sur une unité extérieure (multisplit) ? Affectez-les dans l’onglet « Multisplit » – l’unité extérieure n’est alors comptée qu’une fois."
+  "textMultisplitHinweis": "Plusieurs unités intérieures sur une unité extérieure (multisplit) ? Affectez-les dans l’onglet « Multisplit » – l’unité extérieure n’est alors comptée qu’une fois.",
+  "ueLabelPv": "Puissance PV [W] *",
+  "ueLabelEinspeisung": "ou injection [W]",
+  "ueHilfeEinspeisung": "prioritaire sur le PV",
+  "ueLabelSoc": "État de charge [%] *",
+  "ueLabelAkkuLeistung": "Puissance batterie (facultatif) [W]",
+  "ueHilfeAkkuLeistung": "« plein » alors seulement sous 30 W ; vide : charge ≥ 99 % suffit",
+  "ueLabelAusgangSoll": "Régler la sortie [W]",
+  "ueHilfeAusgangSoll": "est écrit",
+  "ueLabelAusgangIst": "Valeur réelle (facultatif) [W]",
+  "ueHilfeAusgangIst": "vérifie que la valeur est arrivée",
+  "ueLabelPacks": "Packs individuels (ID, virgule)",
+  "ueLabelZeit": "Horodatage (facultatif)",
+  "ueHilfeZeit": "vide = heure de la valeur de charge",
+  "ueFein": "Réglage fin – les valeurs par défaut conviennent généralement"
 }

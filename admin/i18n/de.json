@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "Erst die „Adresse für Module“ im Reiter „Module suchen“ eintragen.",
   "textMqtthostFehltExtern": "Erst die Adresse des externen Brokers im Reiter „MQTT-Broker“ eintragen.",
   "tabMultisplit": "Multisplit",
-  "textMultisplitHinweis": "Mehrere Innengeräte an einem Außengerät (Multisplit)? Im Reiter „Multisplit“ zuordnen – dann zählt das Außengerät nur einmal."
+  "textMultisplitHinweis": "Mehrere Innengeräte an einem Außengerät (Multisplit)? Im Reiter „Multisplit“ zuordnen – dann zählt das Außengerät nur einmal.",
+  "ueLabelPv": "PV-Leistung [W] *",
+  "ueLabelEinspeisung": "oder Einspeisung [W]",
+  "ueHilfeEinspeisung": "hat Vorrang vor PV",
+  "ueLabelSoc": "Ladestand [%] *",
+  "ueLabelAkkuLeistung": "Akku-Leistung (optional) [W]",
+  "ueHilfeAkkuLeistung": "„voll“ dann erst unter 30 W; leer: Ladestand ≥ 99 % genügt",
+  "ueLabelAusgangSoll": "Ausgang setzen [W]",
+  "ueHilfeAusgangSoll": "wird geschrieben",
+  "ueLabelAusgangIst": "Ist-Wert (optional) [W]",
+  "ueHilfeAusgangIst": "prüft, ob der Wert ankam",
+  "ueLabelPacks": "Einzelpacks (IDs, Komma)",
+  "ueLabelZeit": "Zeitstempel (optional)",
+  "ueHilfeZeit": "leer = Zeit des Ladestands",
+  "ueFein": "Feineinstellung – Standardwerte passen meist"
 }

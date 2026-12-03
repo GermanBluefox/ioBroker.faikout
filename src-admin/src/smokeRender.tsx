@@ -12,6 +12,7 @@ import { RechenwegZeile, satzText, wegText, type Weg } from './Rechenweg';
 import { RaumkorrekturAnsicht } from './Raumkorrektur';
 import { EffizienzAnsicht, zeileSetzen, type Stand } from './Effizienz';
 import effizienzKern from '../../lib/effizienz/index.js';
+import { UeberschussAnsicht, type Teil } from './Ueberschuss';
 import de from './i18n/de.json';
 
 /** Rechenwege, wie sie der Adapter liefert (lib/regel/bedarf.js, koordinator.js) - [Weg, Richtung des Bildes] */
@@ -333,6 +334,35 @@ export function renderAll(): Record<string, string> {
                 dunkel={false}
                 sprache="de"
             />,
+        ),
+        ...Object.fromEntries(
+            (
+                [
+                    ['ueKopf', 'kopf', {}],
+                    ['ueKopfAus', 'kopf', { regelUeberschussAktiv: false }],
+                    ['uePv', 'pv', {}],
+                    ['ueSoc', 'soc', {}],
+                    ['ueRaum', 'raum', {}],
+                    ['ueRaumAussen', 'raum', { regelUeberschussBetrieb: 'nurPv', regelUeberschussBeiPlanAus: true }],
+                    ['ueZeitplan', 'zeitplan', {}],
+                    ['ueRegler', 'regler', {}, 'SocObergrenze'],
+                    ['ueTage', 'tage', { regelUeberschussBalancingWochentage: [1, 3] }],
+                    ['ueWarnung', 'warnung', { regelUeberschussAusgangSteuern: true }],
+                    ['ueEnglisch', 'kopf', {}, undefined, 'en'],
+                ] as [string, Teil, Record<string, unknown>, string?, string?][]
+            ).map(([name, teil, mehr, feld, sprache]) => [
+                name,
+                mit(
+                    <UeberschussAnsicht
+                        teil={teil}
+                        feld={feld}
+                        data={{ regelUeberschussAktiv: true, ...mehr }}
+                        sprache={sprache || 'de'}
+                        dunkel={false}
+                        onWert={() => {}}
+                    />,
+                ),
+            ]),
         ),
     };
 }

@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "Inserisci prima l’«Indirizzo per i moduli» nella scheda «Cerca moduli».",
   "textMqtthostFehltExtern": "Inserisci prima l’indirizzo del broker esterno nella scheda «Broker MQTT».",
   "tabMultisplit": "Multisplit",
-  "textMultisplitHinweis": "Più unità interne su un’unità esterna (multisplit)? Assegnale nella scheda «Multisplit» – così l’unità esterna viene contata una sola volta."
+  "textMultisplitHinweis": "Più unità interne su un’unità esterna (multisplit)? Assegnale nella scheda «Multisplit» – così l’unità esterna viene contata una sola volta.",
+  "ueLabelPv": "Potenza FV [W] *",
+  "ueLabelEinspeisung": "o immissione [W]",
+  "ueHilfeEinspeisung": "ha la precedenza sul FV",
+  "ueLabelSoc": "Stato di carica [%] *",
+  "ueLabelAkkuLeistung": "Potenza batteria (facoltativa) [W]",
+  "ueHilfeAkkuLeistung": "«pieno» solo sotto 30 W; vuoto: basta carica ≥ 99 %",
+  "ueLabelAusgangSoll": "Impostare uscita [W]",
+  "ueHilfeAusgangSoll": "viene scritto",
+  "ueLabelAusgangIst": "Valore reale (facoltativo) [W]",
+  "ueHilfeAusgangIst": "verifica che il valore sia arrivato",
+  "ueLabelPacks": "Singoli pacchi (ID, virgola)",
+  "ueLabelZeit": "Marca temporale (facoltativa)",
+  "ueHilfeZeit": "vuoto = ora del valore di carica",
+  "ueFein": "Regolazione fine – i valori predefiniti di solito vanno bene"
 }

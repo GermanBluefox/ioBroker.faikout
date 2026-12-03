@@ -295,6 +295,28 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### 1.2.6 (2026-12-03)
+- Surplus mode reworked and renamed "Solar surplus" ("Solarüberschuss"): the settings section is a drawing of
+  sun → battery → schedule → room with live values, and every threshold is a marker you drag (mouse/touch), move with
+  the arrow keys or set exactly with a double-click/Enter — no number fields any more ("min" instead of ′). The data
+  points (PV or feed-in, state of charge, optional battery power, timestamp) stay object-ID fields.
+- Three effects as tiles: **shift setpoint** (schedule leads), **start by itself** (also switches on and picks
+  heat/cool; the schedule keeps running on grid power too) and **solar power only** (like "start by itself", and
+  without running surplus the schedule does not switch the unit on either; frost protection and manual override keep
+  priority). "Also outside the schedule" only applies to the last two and now really uses the own setpoint
+  ("heat to"/"cool to") outside the schedule window.
+- Battery power is optional: without it, "full" means the charge (all packs) is ≥ 99 % for the hold time; before, the
+  mode stayed in "balancing" forever without this data point.
+- Optional "Control inverter output": faikout writes the output setpoint itself (sum of the AC consumption of the units
+  on that data point, at most min(budget, inverter max.), only on change, never in dry run) and writes a resting value
+  once when the mode rests. Replaces the former "report budget to" data point. Not together with another controller
+  (script) on the same data point.
+- Fixed full-charge weekdays are a setting now. The admin switch releases all devices (`regulation.surplus.active`
+  defaults to on for new devices; existing data points keep their value); the device card pauses a single device with
+  a fourth switch and shows a status line (sun heats/cools, waiting for sun/battery/schedule/pause, battery charges
+  full first, battery too low, solar data stale).
+- Fixed: the surplus mode never ran because the local day was computed from a number instead of a date.
+
 ### 1.2.5 (2026-12-03)
 - New control mode "solarklimatisieren" (PV surplus): uses surplus PV power from a balcony power plant / battery
   efficiently to heat (winter) or cool (summer) — an efficiency add-on, never forced or grid heating. It only switches

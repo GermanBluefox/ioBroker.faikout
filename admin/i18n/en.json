@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "First enter the “Address for modules” in the tab “Find modules”.",
   "textMqtthostFehltExtern": "First enter the address of the external broker in the tab “MQTT broker”.",
   "tabMultisplit": "Multi split",
-  "textMultisplitHinweis": "Several indoor units on one outdoor unit (multi split)? Assign them in the tab “Multi split” – then the outdoor unit is counted only once."
+  "textMultisplitHinweis": "Several indoor units on one outdoor unit (multi split)? Assign them in the tab “Multi split” – then the outdoor unit is counted only once.",
+  "ueLabelPv": "PV power [W] *",
+  "ueLabelEinspeisung": "or feed-in [W]",
+  "ueHilfeEinspeisung": "takes precedence over PV",
+  "ueLabelSoc": "State of charge [%] *",
+  "ueLabelAkkuLeistung": "Battery power (optional) [W]",
+  "ueHilfeAkkuLeistung": "“full” then only below 30 W; empty: charge ≥ 99 % is enough",
+  "ueLabelAusgangSoll": "Set output [W]",
+  "ueHilfeAusgangSoll": "is written",
+  "ueLabelAusgangIst": "Actual value (optional) [W]",
+  "ueHilfeAusgangIst": "checks that the value arrived",
+  "ueLabelPacks": "Single packs (IDs, comma)",
+  "ueLabelZeit": "Timestamp (optional)",
+  "ueHilfeZeit": "empty = time of charge value",
+  "ueFein": "Fine tuning – defaults usually fit"
 }

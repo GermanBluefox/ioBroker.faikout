@@ -838,216 +838,578 @@
                     "default": "entfeuchten",
                     "newLine": true
                 },
-                "_hUeberschuss": {
-                    "type": "header",
-                    "size": 4,
-                    "text": { "en": "Surplus (solarklimatisieren)", "de": "Überschuss (solarklimatisieren)" },
+                "_ueKopf": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "kopf",
                     "newLine": true,
-                    "xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 12
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "_tUeberschuss": {
-                    "type": "staticText",
-                    "text": {
-                        "en": "Uses surplus PV power efficiently to heat (winter) or cool (summer) — an efficiency add-on, not forced or grid heating. It only switches on when there is surplus, the battery is full enough and the schedule allows it. The main control is a setpoint shift; the power limit only caps against grid draw. Sources and thresholds are freely configurable.",
-                        "de": "Nutzt überschüssigen PV-Strom effizient zum Zuheizen (Winter) bzw. Kühlen (Sommer) — ein Effizienz-Zusatz, kein erzwungenes oder Netz-Heizen. Eingeschaltet wird nur, wenn Überschuss da ist, der Akku voll genug ist und der Zeitplan es erlaubt. Stellgröße ist die Sollwert-Verschiebung; die Leistungsgrenze deckelt nur gegen Netzbezug. Quellen und Schwellen sind frei einstellbar."
-                    },
-                    "xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 12
-                },
-                "_tUeberschussSchema": {
-                    "type": "staticText",
-                    "text": { "en": "☀ Sun → 🔋 Battery (full enough) → 🏠 Room", "de": "☀ Sonne → 🔋 Akku (voll genug) → 🏠 Raum" },
-                    "xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 12
-                },
-                "regelUeberschussAktiv": {
-                    "type": "checkbox",
-                    "label": { "en": "Surplus control active", "de": "Überschussregelung aktiv" },
-                    "default": false,
+                "_ueGruppe1": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "gruppe",
+                    "gruppe": "1",
                     "newLine": true,
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "regelUeberschussBetrieb": {
-                    "type": "select",
-                    "label": { "en": "Operation", "de": "Betrieb" },
-                    "options": [
-                        { "label": { "en": "Add-on (plan leads, shifts setpoint)", "de": "Zusatz (Plan führt, verschiebt Sollwert)" }, "value": "zusatz" },
-                        { "label": { "en": "PV only (runs only on PV budget)", "de": "Nur PV (läuft nur mit PV-Budget)" }, "value": "nurPv" }
-                    ],
-                    "default": "zusatz",
-                    "hidden": "!data.regelUeberschussAktiv",
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
-                },
-                "_tUeberschussQuellen": {
-                    "type": "staticText",
-                    "text": { "en": "Data points — assign your inverter/battery (nothing is hard-wired):", "de": "Datenpunkte — Wechselrichter/Akku zuweisen (nichts ist fest verdrahtet):" },
-                    "hidden": "!data.regelUeberschussAktiv",
+                "_uePv": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "pv",
                     "newLine": true,
-                    "xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 12
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
                 },
-                "regelUeberschussPvId": {
-                    "type": "objectId", "label": { "en": "PV power", "de": "PV-Leistung" },
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true,
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueQuellenSonne": {
+                    "type": "panel",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "items": {
+                        "regelUeberschussPvId": {
+                            "type": "objectId",
+                            "label": "ueLabelPv",
+                            "disabled": "!data.regelUeberschussAktiv",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "regelUeberschussUeberschussId": {
+                            "type": "objectId",
+                            "label": "ueLabelEinspeisung",
+                            "help": "ueHilfeEinspeisung",
+                            "disabled": "!data.regelUeberschussAktiv",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        }
+                    }
                 },
-                "regelUeberschussUeberschussId": {
-                    "type": "objectId", "label": { "en": "Surplus power (instead of PV, e.g. grid meter)", "de": "Überschussleistung (statt PV, z. B. Netzzähler)" },
-                    "hidden": "!data.regelUeberschussAktiv",
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueGruppe2": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "gruppe",
+                    "gruppe": "2",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "regelUeberschussSocId": {
-                    "type": "objectId", "label": { "en": "Battery SoC", "de": "Akku-SoC" },
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true,
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueSoc": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "soc",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
                 },
-                "regelUeberschussPackSocIds": {
-                    "type": "text", "label": { "en": "Pack SoC data points (comma-separated)", "de": "Pack-SoC-Datenpunkte (mit Komma getrennt)" },
-                    "hidden": "!data.regelUeberschussAktiv",
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueQuellenAkku": {
+                    "type": "panel",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6,
+                    "items": {
+                        "regelUeberschussSocId": {
+                            "type": "objectId",
+                            "label": "ueLabelSoc",
+                            "disabled": "!data.regelUeberschussAktiv",
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "regelUeberschussAkkuLeistungId": {
+                            "type": "objectId",
+                            "label": "ueLabelAkkuLeistung",
+                            "help": "ueHilfeAkkuLeistung",
+                            "disabled": "!data.regelUeberschussAktiv",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        }
+                    }
                 },
-                "regelUeberschussAkkuLeistungId": {
-                    "type": "objectId", "label": { "en": "Battery power (for full-charge detection)", "de": "Akku-Leistung (für die Vollladungs-Erkennung)" },
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true,
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueAusgang": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "ausgang",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "regelUeberschussAusgangSollId": {
+                    "type": "objectId",
+                    "label": "ueLabelAusgangSoll",
+                    "help": "ueHilfeAusgangSoll",
+                    "disabled": "!data.regelUeberschussAktiv",
+                    "hidden": "!data.regelUeberschussAusgangSteuern",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
                 },
                 "regelUeberschussAusgangId": {
-                    "type": "objectId", "label": { "en": "Inverter output power", "de": "Wechselrichter-Ausgangsleistung" },
-                    "hidden": "!data.regelUeberschussAktiv",
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                    "type": "objectId",
+                    "label": "ueLabelAusgangIst",
+                    "help": "ueHilfeAusgangIst",
+                    "disabled": "!data.regelUeberschussAktiv",
+                    "hidden": "!data.regelUeberschussAusgangSteuern",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 6,
+                    "lg": 6,
+                    "xl": 6
                 },
-                "regelUeberschussZeitId": {
-                    "type": "objectId", "label": { "en": "Timestamp of the solar data", "de": "Zeitstempel der Solardaten" },
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true,
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueRuhe": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "regler",
+                    "feld": "RuheW",
+                    "hidden": "!data.regelUeberschussAusgangSteuern",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 6,
+                    "md": 3,
+                    "lg": 3,
+                    "xl": 3
                 },
-                "regelUeberschussMeldeId": {
-                    "type": "objectId", "label": { "en": "Report budget to (optional)", "de": "Budget melden an (optional)" },
-                    "hidden": "!data.regelUeberschussAktiv",
-                    "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
+                "_ueWarnung": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "warnung",
+                    "hidden": "!data.regelUeberschussAusgangSteuern",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "_tUeberschussSchwellen": {
-                    "type": "staticText",
-                    "text": { "en": "Thresholds and times (all adjustable):", "de": "Schwellen und Zeiten (alle einstellbar):" },
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true,
-                    "xs": 12, "sm": 12, "md": 12, "lg": 12, "xl": 12
+                "_ueZeitplan": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "zeitplan",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "regelUeberschussEinW": {
-                    "type": "number", "label": { "en": "Switch on at PV (W)", "de": "Einschalten ab PV (W)" }, "min": 0, "default": 300,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
+                "_ueRaum": {
+                    "type": "custom",
+                    "url": "custom/customComponents.js",
+                    "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                    "i18n": true,
+                    "guiApi": 2,
+                    "bundlerType": "module",
+                    "teil": "raum",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "regelUeberschussAusW": {
-                    "type": "number", "label": { "en": "Switch off below PV (W)", "de": "Ausschalten unter PV (W)" }, "min": 0, "default": 150,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussEinMin": {
-                    "type": "number", "label": { "en": "On hold time (min)", "de": "Ein-Haltezeit (min)" }, "min": 0, "default": 10,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussAusMin": {
-                    "type": "number", "label": { "en": "Off hold time (min)", "de": "Aus-Haltezeit (min)" }, "min": 0, "default": 15,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussMaxAusgangW": {
-                    "type": "number", "label": { "en": "Inverter output limit (W)", "de": "Ausgangsdeckel (W)" }, "min": 1, "default": 800,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussAkkuZuschussW": {
-                    "type": "number", "label": { "en": "Battery top-up (W)", "de": "Akku-Zuschuss (W)" }, "min": 0, "default": 150,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussMaxAlterS": {
-                    "type": "number", "label": { "en": "Data max age (s)", "de": "Datenfrische (s)" }, "min": 1, "default": 600,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussSocStart": {
-                    "type": "number", "label": { "en": "Battery: start above (%)", "de": "Akku: Start ab (%)" }, "min": 0, "max": 100, "default": 95,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussSocStop": {
-                    "type": "number", "label": { "en": "Battery: stop below (%)", "de": "Akku: Stop unter (%)" }, "min": 0, "max": 100, "default": 85,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussSocSperre": {
-                    "type": "number", "label": { "en": "Battery: hard lock below (%)", "de": "Akku: harte Sperre unter (%)" }, "min": 0, "max": 100, "default": 20,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussSocFrei": {
-                    "type": "number", "label": { "en": "Battery: release at (%)", "de": "Akku: frei ab (%)" }, "min": 0, "max": 100, "default": 35,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussSocObergrenze": {
-                    "type": "number", "label": { "en": "Battery: run above without PV threshold (%, 0=off)", "de": "Akku: über diesem SoC auch ohne Leistungsschwelle (%, 0=aus)" }, "min": 0, "max": 100, "default": 0,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 4, "lg": 4, "xl": 4
-                },
-                "regelUeberschussHubHeizenK": {
-                    "type": "number", "label": { "en": "Setpoint raise heating (K)", "de": "Sollwert anheben Heizen (K)" }, "min": 0, "default": 1.5,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussHubKuehlenK": {
-                    "type": "number", "label": { "en": "Setpoint lower cooling (K)", "de": "Sollwert senken Kühlen (K)" }, "min": 0, "default": 2,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussZielMaxHeizen": {
-                    "type": "number", "label": { "en": "Heating: do not exceed (°C)", "de": "Heizen: nicht über (°C)" }, "default": 24,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussZielMinKuehlen": {
-                    "type": "number", "label": { "en": "Cooling: do not go below (°C)", "de": "Kühlen: nicht unter (°C)" }, "default": 21,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussHeizenBisRaum": {
-                    "type": "number", "label": { "en": "Heat only up to room (°C)", "de": "Heizen nur bis Raum (°C)" }, "default": 21,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussHeizenBisAussen": {
-                    "type": "number", "label": { "en": "Heat only if outside mean below (°C)", "de": "Heizen nur, wenn Außenmittel unter (°C)" }, "default": 15,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussKuehlenAbRaum": {
-                    "type": "number", "label": { "en": "Cool only from room (°C)", "de": "Kühlen erst ab Raum (°C)" }, "default": 24,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussKuehlenAbAussen": {
-                    "type": "number", "label": { "en": "Cool only if outside max above (°C)", "de": "Kühlen nur, wenn Außenmaximum über (°C)" }, "default": 18,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussRichtungSperreH": {
-                    "type": "number", "label": { "en": "Heat/cool switch earliest after (h)", "de": "Wechsel Heizen/Kühlen frühestens nach (h)" }, "min": 0, "default": 24,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussMinLaufMin": {
-                    "type": "number", "label": { "en": "Minimum runtime (min)", "de": "Mindestlaufzeit (min)" }, "min": 0, "default": 20,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussMinPauseMin": {
-                    "type": "number", "label": { "en": "Minimum pause (min)", "de": "Mindestpause (min)" }, "min": 0, "default": 15,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussMaxStartsH": {
-                    "type": "number", "label": { "en": "Max starts per hour", "de": "Max. Starts je Stunde" }, "min": 1, "default": 2,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussBalancingTage": {
-                    "type": "number", "label": { "en": "Full charge at least every (days)", "de": "Vollladung spätestens alle (Tage)" }, "min": 0, "default": 10,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussSpreizungMax": {
-                    "type": "number", "label": { "en": "Pack spread for balancing (pts)", "de": "Pack-Spreizung für Balancing (Pkt.)" }, "min": 0, "default": 8,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussVollHalteMin": {
-                    "type": "number", "label": { "en": "Full charge hold (min)", "de": "Vollladung halten (min)" }, "min": 0, "default": 60,
-                    "hidden": "!data.regelUeberschussAktiv", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussBeiPlanAus": {
-                    "type": "checkbox", "label": { "en": "Also outside the schedule window (opt-in)", "de": "Auch außerhalb des Zeitplanfensters (Opt-in)" }, "default": false,
-                    "hidden": "!data.regelUeberschussAktiv", "newLine": true, "xs": 12, "sm": 12, "md": 6, "lg": 6, "xl": 6
-                },
-                "regelUeberschussZielHeizenAus": {
-                    "type": "number", "label": { "en": "Own setpoint heating outside plan (°C)", "de": "Eigener Sollwert Heizen außerhalb Plan (°C)" }, "default": 21,
-                    "hidden": "!data.regelUeberschussAktiv || !data.regelUeberschussBeiPlanAus", "newLine": true, "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
-                },
-                "regelUeberschussZielKuehlenAus": {
-                    "type": "number", "label": { "en": "Own setpoint cooling outside plan (°C)", "de": "Eigener Sollwert Kühlen außerhalb Plan (°C)" }, "default": 23,
-                    "hidden": "!data.regelUeberschussAktiv || !data.regelUeberschussBeiPlanAus", "xs": 12, "sm": 6, "md": 3, "lg": 3, "xl": 3
+                "_ueFein": {
+                    "type": "panel",
+                    "collapsable": true,
+                    "label": "ueFein",
+                    "newLine": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12,
+                    "items": {
+                        "_ueUnterA": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "unter",
+                            "gruppe": "A",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "_ueReglerMaxAusgangW": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "MaxAusgangW",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true
+                        },
+                        "_ueReglerAkkuZuschussW": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "AkkuZuschussW",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueReglerSocObergrenze": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "SocObergrenze",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueUnterC": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "unter",
+                            "gruppe": "C",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "_ueReglerHeizenBisAussen": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "HeizenBisAussen",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true
+                        },
+                        "_ueReglerKuehlenAbAussen": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "KuehlenAbAussen",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueReglerRichtungSperreH": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "RichtungSperreH",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueUnterD": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "unter",
+                            "gruppe": "D",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "_ueReglerMinLaufMin": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "MinLaufMin",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true
+                        },
+                        "_ueReglerMinPauseMin": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "MinPauseMin",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueReglerMaxStartsH": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "MaxStartsH",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueUnterE": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "unter",
+                            "gruppe": "E",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "_ueReglerBalancingTage": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "BalancingTage",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3,
+                            "newLine": true
+                        },
+                        "_ueReglerVollHalteMin": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "VollHalteMin",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "regelUeberschussPackSocIds": {
+                            "type": "text",
+                            "label": "ueLabelPacks",
+                            "disabled": "!data.regelUeberschussAktiv",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueReglerSpreizungMax": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "SpreizungMax",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        },
+                        "_ueTage": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "tage",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
+                        },
+                        "_ueUnterF": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "unter",
+                            "gruppe": "F",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 12,
+                            "lg": 12,
+                            "xl": 12
+                        },
+                        "regelUeberschussZeitId": {
+                            "type": "objectId",
+                            "label": "ueLabelZeit",
+                            "help": "ueHilfeZeit",
+                            "disabled": "!data.regelUeberschussAktiv",
+                            "newLine": true,
+                            "xs": 12,
+                            "sm": 12,
+                            "md": 6,
+                            "lg": 6,
+                            "xl": 6
+                        },
+                        "_ueReglerMaxAlterS": {
+                            "type": "custom",
+                            "url": "custom/customComponents.js",
+                            "name": "ConfigCustomFaikoutSet/Components/Ueberschuss",
+                            "i18n": true,
+                            "guiApi": 2,
+                            "bundlerType": "module",
+                            "teil": "regler",
+                            "feld": "MaxAlterS",
+                            "xs": 12,
+                            "sm": 6,
+                            "md": 3,
+                            "lg": 3,
+                            "xl": 3
+                        }
+                    }
                 },
                 "_hGeraete": {
                     "type": "header",

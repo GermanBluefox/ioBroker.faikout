@@ -319,5 +319,19 @@
   "textMqtthostFehlt": "Vul eerst het “Adres voor modules” in het tabblad “Modules zoeken” in.",
   "textMqtthostFehltExtern": "Vul eerst het adres van de externe broker in het tabblad “MQTT-broker” in.",
   "tabMultisplit": "Multisplit",
-  "textMultisplitHinweis": "Meerdere binnenunits aan één buitenunit (multisplit)? Wijs ze toe in het tabblad „Multisplit” – dan telt de buitenunit maar één keer."
+  "textMultisplitHinweis": "Meerdere binnenunits aan één buitenunit (multisplit)? Wijs ze toe in het tabblad „Multisplit” – dan telt de buitenunit maar één keer.",
+  "ueLabelPv": "PV-vermogen [W] *",
+  "ueLabelEinspeisung": "of teruglevering [W]",
+  "ueHilfeEinspeisung": "heeft voorrang op PV",
+  "ueLabelSoc": "Laadtoestand [%] *",
+  "ueLabelAkkuLeistung": "Accuvermogen (optioneel) [W]",
+  "ueHilfeAkkuLeistung": "„vol” dan pas onder 30 W; leeg: laadtoestand ≥ 99 % volstaat",
+  "ueLabelAusgangSoll": "Uitgang instellen [W]",
+  "ueHilfeAusgangSoll": "wordt geschreven",
+  "ueLabelAusgangIst": "Werkelijke waarde (optioneel) [W]",
+  "ueHilfeAusgangIst": "controleert of de waarde aankwam",
+  "ueLabelPacks": "Losse packs (ID's, komma)",
+  "ueLabelZeit": "Tijdstempel (optioneel)",
+  "ueHilfeZeit": "leeg = tijd van de laadwaarde",
+  "ueFein": "Fijnafstelling – standaardwaarden passen meestal"
 }
