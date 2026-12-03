@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "ma pierwszeństwo przed PV",
   "ueLabelSoc": "Naładowanie [%] *",
   "ueLabelAkkuLeistung": "Moc akumulatora (opcjonalnie) [W]",
-  "ueHilfeAkkuLeistung": "„pełny” dopiero poniżej 30 W; puste: wystarczy naładowanie ≥ 99 %",
+  "ueHilfeAkkuLeistung": "„pełny” dopiero poniżej 30 W; puste: wystarczy naładowanie ≥ 99 %",
   "ueLabelAusgangSoll": "Ustaw wyjście [W]",
   "ueHilfeAusgangSoll": "jest zapisywane",
   "ueLabelAusgangIst": "Wartość rzeczywista (opcjonalnie) [W]",

@@ -1662,7 +1662,7 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
             break;
         }
         case 'tage': {
-            const namen = c.t('tagKurz').split(',');
+            const namen = c.t('tagKurz').split(/[,，]/);
             const tage: number[] = V.BalancingWochentage;
             inhalt = (
                 <div className="f">
@@ -1839,7 +1839,7 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
 }
 
 /**
- * jsonConfig-Komponente "Ueberschuss". Attribut `teil` (kopf, gruppe, pv, soc, ausgang, warnung, zeitplan,
+ * jsonConfig-Komponente "Ueberschuss". Im Objekt `custom`: `teil` (kopf, gruppe, pv, soc, ausgang, warnung, zeitplan,
  * raum, unter, regler, tage), dazu `gruppe` bzw. `feld`. Das eigene Attribut ist nur ein Platzhalter
  * (z. B. `_ueKopf`); geschrieben werden die Schlüssel regelUeberschuss… des Formulars.
  */
@@ -1849,7 +1849,7 @@ class Ueberschuss extends ConfigGeneric<ConfigGenericProps, ConfigGenericState> 
     };
 
     renderItem(): React.JSX.Element {
-        const schema = (this.props.schema || {}) as Record<string, any>;
+        const schema = ((this.props.schema || {}) as Record<string, any>).custom || {};
         const palette = this.props.oContext?.theme?.palette;
         return (
             <UeberschussAnsicht

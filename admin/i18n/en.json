@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "takes precedence over PV",
   "ueLabelSoc": "State of charge [%] *",
   "ueLabelAkkuLeistung": "Battery power (optional) [W]",
-  "ueHilfeAkkuLeistung": "“full” then only below 30 W; empty: charge ≥ 99 % is enough",
+  "ueHilfeAkkuLeistung": "“full” then only below 30 W; empty: charge ≥ 99 % is enough",
   "ueLabelAusgangSoll": "Set output [W]",
   "ueHilfeAusgangSoll": "is written",
   "ueLabelAusgangIst": "Actual value (optional) [W]",

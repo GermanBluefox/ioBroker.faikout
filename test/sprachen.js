@@ -130,8 +130,8 @@ function alleTexte() {
 describe('Sprachen: Komponententexte src-admin/src/*.texte.ts', () => {
     const dateien = fs.readdirSync(path.join(WURZEL, 'src-admin', 'src')).filter(d => d.endsWith('.texte.ts'));
 
-    it('alle elf Texttabellen der Komponenten werden gefunden', () => {
-        expect(dateien.sort()).to.eql(['Abschnitt.texte.ts', 'Aussengeraete.texte.ts', 'Effizienz.texte.ts', 'Erklaerung.texte.ts', 'Feuchte.texte.ts', 'Geraete.texte.ts', 'Kennlinie.texte.ts', 'Rechenweg.texte.ts', 'Stufen.texte.ts', 'Werkzeugleiste.texte.ts', 'Zeitplaene.texte.ts']);
+    it('alle zwoelf Texttabellen der Komponenten werden gefunden', () => {
+        expect(dateien.sort()).to.eql(['Abschnitt.texte.ts', 'Aussengeraete.texte.ts', 'Effizienz.texte.ts', 'Erklaerung.texte.ts', 'Feuchte.texte.ts', 'Geraete.texte.ts', 'Kennlinie.texte.ts', 'Rechenweg.texte.ts', 'Stufen.texte.ts', 'Ueberschuss.texte.ts', 'Werkzeugleiste.texte.ts', 'Zeitplaene.texte.ts']);
     });
 
     // Woerter, die in einer Sprache wirklich wie im Englischen heissen ("Datei:schluessel:sprache")

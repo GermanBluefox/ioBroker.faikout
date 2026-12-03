@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "heeft voorrang op PV",
   "ueLabelSoc": "Laadtoestand [%] *",
   "ueLabelAkkuLeistung": "Accuvermogen (optioneel) [W]",
-  "ueHilfeAkkuLeistung": "„vol” dan pas onder 30 W; leeg: laadtoestand ≥ 99 % volstaat",
+  "ueHilfeAkkuLeistung": "„vol” dan pas onder 30 W; leeg: laadtoestand ≥ 99 % volstaat",
   "ueLabelAusgangSoll": "Uitgang instellen [W]",
   "ueHilfeAusgangSoll": "wordt geschreven",
   "ueLabelAusgangIst": "Werkelijke waarde (optioneel) [W]",

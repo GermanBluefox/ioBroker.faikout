@@ -147,8 +147,9 @@ tests.integration(path.join(__dirname, '..'), {
                 const old = await harness.objects.getObjectAsync(`${dev}.status.dma`);
                 const moved = await harness.objects.getObjectAsync(`${dev}.info.dma`);
                 const value = await harness.states.getStateAsync(`${dev}.info.dma`);
-                if (old) {
-                    throw new Error('status.dma was not removed');
+                // seit 1.2.5 loescht der Adapter nie selbst: das alte Objekt bleibt stehen (nur Log-Hinweis)
+                if (!old) {
+                    throw new Error('status.dma was removed - the adapter must never delete on its own');
                 }
                 if (!moved || moved.common.unit !== 'B') {
                     throw new Error(`info.dma missing: ${JSON.stringify(moved)}`);
@@ -206,8 +207,9 @@ tests.integration(path.join(__dirname, '..'), {
                 if (!hours || hours.val !== JSON.stringify([{ hour: '2026-10-11T10', kwh: 0.4 }])) {
                     throw new Error(`hoursJson not migrated: ${JSON.stringify(hours)}`);
                 }
-                if (oldState || oldChannel) {
-                    throw new Error('old verbrauch.* objects were not removed');
+                // seit 1.2.5 loescht der Adapter nie selbst: verbrauch.* bleibt stehen (nur Log-Hinweis)
+                if (!oldState || !oldChannel) {
+                    throw new Error('old verbrauch.* objects were removed - the adapter must never delete on its own');
                 }
             });
         });

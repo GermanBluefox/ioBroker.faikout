@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "hat Vorrang vor PV",
   "ueLabelSoc": "Ladestand [%] *",
   "ueLabelAkkuLeistung": "Akku-Leistung (optional) [W]",
-  "ueHilfeAkkuLeistung": "„voll“ dann erst unter 30 W; leer: Ladestand ≥ 99 % genügt",
+  "ueHilfeAkkuLeistung": "„voll“ dann erst unter 30 W; leer: Ladestand ≥ 99 % genügt",
   "ueLabelAusgangSoll": "Ausgang setzen [W]",
   "ueHilfeAusgangSoll": "wird geschrieben",
   "ueLabelAusgangIst": "Ist-Wert (optional) [W]",

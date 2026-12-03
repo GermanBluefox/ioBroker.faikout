@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "优先于光伏功率",
   "ueLabelSoc": "电量 [%] *",
   "ueLabelAkkuLeistung": "电池功率（可选）[W]",
-  "ueHilfeAkkuLeistung": "“充满”需低于 30 W；留空：电量 ≥ 99 % 即可",
+  "ueHilfeAkkuLeistung": "“充满”需低于 30 W；留空：电量 ≥ 99 % 即可",
   "ueLabelAusgangSoll": "设置输出 [W]",
   "ueHilfeAusgangSoll": "会被写入",
   "ueLabelAusgangIst": "实际值（可选）[W]",

@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "ha la precedenza sul FV",
   "ueLabelSoc": "Stato di carica [%] *",
   "ueLabelAkkuLeistung": "Potenza batteria (facoltativa) [W]",
-  "ueHilfeAkkuLeistung": "«pieno» solo sotto 30 W; vuoto: basta carica ≥ 99 %",
+  "ueHilfeAkkuLeistung": "«pieno» solo sotto 30 W; vuoto: basta carica ≥ 99 %",
   "ueLabelAusgangSoll": "Impostare uscita [W]",
   "ueHilfeAusgangSoll": "viene scritto",
   "ueLabelAusgangIst": "Valore reale (facoltativo) [W]",

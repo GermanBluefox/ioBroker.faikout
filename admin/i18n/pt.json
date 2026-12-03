@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "tem prioridade sobre FV",
   "ueLabelSoc": "Estado de carga [%] *",
   "ueLabelAkkuLeistung": "Potência da bateria (opcional) [W]",
-  "ueHilfeAkkuLeistung": "«cheio» só abaixo de 30 W; vazio: basta carga ≥ 99 %",
+  "ueHilfeAkkuLeistung": "«cheio» só abaixo de 30 W; vazio: basta carga ≥ 99 %",
   "ueLabelAusgangSoll": "Definir saída [W]",
   "ueHilfeAusgangSoll": "é escrito",
   "ueLabelAusgangIst": "Valor real (opcional) [W]",

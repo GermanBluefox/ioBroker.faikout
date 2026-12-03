@@ -1150,6 +1150,12 @@ describe('Oberflaeche: Texte in allen elf Sprachen', () => {
             regelTotband: 'Raumkorrektur',
             effizienzModelle: 'Effizienz', effizienzPreis: 'Effizienz',
             aussengeraeteAbgelehnt: 'Aussengeraete',
+            // Solarueberschuss: Schalter, Kacheln, Tage und alle Zahlen schreibt die Komponente Ueberschuss
+            ...Object.fromEntries(
+                Object.keys(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'io-package.json'), 'utf8')).native)
+                    .filter(k => k.startsWith('regelUeberschuss') && !/(Id|Ids)$/.test(k))
+                    .map(k => [k, 'Ueberschuss']),
+            ),
         };
         expect(Object.keys(io.native).filter(k => !felder.has(k) && !OHNE_FELD[k])).to.eql([]);
         expect(Object.keys(OHNE_FELD).filter(k => felder.has(k))).to.eql([]);

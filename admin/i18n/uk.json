@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "має пріоритет над ФЕ",
   "ueLabelSoc": "Заряд [%] *",
   "ueLabelAkkuLeistung": "Потужність акумулятора (необов’язково) [Вт]",
-  "ueHilfeAkkuLeistung": "«повний» тоді лише нижче 30 Вт; порожньо: досить заряду ≥ 99 %",
+  "ueHilfeAkkuLeistung": "«повний» тоді лише нижче 30 Вт; порожньо: досить заряду ≥ 99 %",
   "ueLabelAusgangSoll": "Задати вихід [Вт]",
   "ueHilfeAusgangSoll": "записується",
   "ueLabelAusgangIst": "Фактичне значення (необов’язково) [Вт]",

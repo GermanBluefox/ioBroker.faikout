@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "prioritaire sur le PV",
   "ueLabelSoc": "État de charge [%] *",
   "ueLabelAkkuLeistung": "Puissance batterie (facultatif) [W]",
-  "ueHilfeAkkuLeistung": "« plein » alors seulement sous 30 W ; vide : charge ≥ 99 % suffit",
+  "ueHilfeAkkuLeistung": "« plein » alors seulement sous 30 W ; vide : charge ≥ 99 % suffit",
   "ueLabelAusgangSoll": "Régler la sortie [W]",
   "ueHilfeAusgangSoll": "est écrit",
   "ueLabelAusgangIst": "Valeur réelle (facultatif) [W]",

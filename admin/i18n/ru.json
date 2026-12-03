@@ -325,7 +325,7 @@
   "ueHilfeEinspeisung": "имеет приоритет над ФЭ",
   "ueLabelSoc": "Заряд [%] *",
   "ueLabelAkkuLeistung": "Мощность аккумулятора (необязательно) [Вт]",
-  "ueHilfeAkkuLeistung": "«полный» тогда только ниже 30 Вт; пусто: достаточно заряда ≥ 99 %",
+  "ueHilfeAkkuLeistung": "«полный» тогда только ниже 30 Вт; пусто: достаточно заряда ≥ 99 %",
   "ueLabelAusgangSoll": "Задать выход [Вт]",
   "ueHilfeAusgangSoll": "записывается",
   "ueLabelAusgangIst": "Фактическое значение (необязательно) [Вт]",

@@ -845,13 +845,15 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "kopf",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "kopf"
+                    }
                 },
                 "_ueGruppe1": {
                     "type": "custom",
@@ -860,14 +862,16 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "gruppe",
-                    "gruppe": "1",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "gruppe",
+                        "gruppe": "1"
+                    }
                 },
                 "_uePv": {
                     "type": "custom",
@@ -876,13 +880,15 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "pv",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 6,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "custom": {
+                        "teil": "pv"
+                    }
                 },
                 "_ueQuellenSonne": {
                     "type": "panel",
@@ -923,14 +929,16 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "gruppe",
-                    "gruppe": "2",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "gruppe",
+                        "gruppe": "2"
+                    }
                 },
                 "_ueSoc": {
                     "type": "custom",
@@ -939,13 +947,15 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "soc",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 6,
                     "lg": 6,
-                    "xl": 6
+                    "xl": 6,
+                    "custom": {
+                        "teil": "soc"
+                    }
                 },
                 "_ueQuellenAkku": {
                     "type": "panel",
@@ -986,13 +996,15 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "ausgang",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "ausgang"
+                    }
                 },
                 "regelUeberschussAusgangSollId": {
                     "type": "objectId",
@@ -1026,15 +1038,17 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "regler",
-                    "feld": "RuheW",
                     "hidden": "!data.regelUeberschussAusgangSteuern",
                     "newLine": true,
                     "xs": 12,
                     "sm": 6,
                     "md": 3,
                     "lg": 3,
-                    "xl": 3
+                    "xl": 3,
+                    "custom": {
+                        "teil": "regler",
+                        "feld": "RuheW"
+                    }
                 },
                 "_ueWarnung": {
                     "type": "custom",
@@ -1043,14 +1057,16 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "warnung",
                     "hidden": "!data.regelUeberschussAusgangSteuern",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "warnung"
+                    }
                 },
                 "_ueZeitplan": {
                     "type": "custom",
@@ -1059,13 +1075,15 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "zeitplan",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "zeitplan"
+                    }
                 },
                 "_ueRaum": {
                     "type": "custom",
@@ -1074,13 +1092,15 @@
                     "i18n": true,
                     "guiApi": 2,
                     "bundlerType": "module",
-                    "teil": "raum",
                     "newLine": true,
                     "xs": 12,
                     "sm": 12,
                     "md": 12,
                     "lg": 12,
-                    "xl": 12
+                    "xl": 12,
+                    "custom": {
+                        "teil": "raum"
+                    }
                 },
                 "_ueFein": {
                     "type": "panel",
@@ -1100,14 +1120,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "unter",
-                            "gruppe": "A",
                             "newLine": true,
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "custom": {
+                                "teil": "unter",
+                                "gruppe": "A"
+                            }
                         },
                         "_ueReglerMaxAusgangW": {
                             "type": "custom",
@@ -1116,14 +1138,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "MaxAusgangW",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "newLine": true
+                            "newLine": true,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "MaxAusgangW"
+                            }
                         },
                         "_ueReglerAkkuZuschussW": {
                             "type": "custom",
@@ -1132,13 +1156,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "AkkuZuschussW",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "AkkuZuschussW"
+                            }
                         },
                         "_ueReglerSocObergrenze": {
                             "type": "custom",
@@ -1147,13 +1173,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "SocObergrenze",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "SocObergrenze"
+                            }
                         },
                         "_ueUnterC": {
                             "type": "custom",
@@ -1162,14 +1190,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "unter",
-                            "gruppe": "C",
                             "newLine": true,
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "custom": {
+                                "teil": "unter",
+                                "gruppe": "C"
+                            }
                         },
                         "_ueReglerHeizenBisAussen": {
                             "type": "custom",
@@ -1178,14 +1208,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "HeizenBisAussen",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "newLine": true
+                            "newLine": true,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "HeizenBisAussen"
+                            }
                         },
                         "_ueReglerKuehlenAbAussen": {
                             "type": "custom",
@@ -1194,13 +1226,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "KuehlenAbAussen",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "KuehlenAbAussen"
+                            }
                         },
                         "_ueReglerRichtungSperreH": {
                             "type": "custom",
@@ -1209,13 +1243,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "RichtungSperreH",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "RichtungSperreH"
+                            }
                         },
                         "_ueUnterD": {
                             "type": "custom",
@@ -1224,14 +1260,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "unter",
-                            "gruppe": "D",
                             "newLine": true,
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "custom": {
+                                "teil": "unter",
+                                "gruppe": "D"
+                            }
                         },
                         "_ueReglerMinLaufMin": {
                             "type": "custom",
@@ -1240,14 +1278,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "MinLaufMin",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "newLine": true
+                            "newLine": true,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "MinLaufMin"
+                            }
                         },
                         "_ueReglerMinPauseMin": {
                             "type": "custom",
@@ -1256,13 +1296,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "MinPauseMin",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "MinPauseMin"
+                            }
                         },
                         "_ueReglerMaxStartsH": {
                             "type": "custom",
@@ -1271,13 +1313,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "MaxStartsH",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "MaxStartsH"
+                            }
                         },
                         "_ueUnterE": {
                             "type": "custom",
@@ -1286,14 +1330,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "unter",
-                            "gruppe": "E",
                             "newLine": true,
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "custom": {
+                                "teil": "unter",
+                                "gruppe": "E"
+                            }
                         },
                         "_ueReglerBalancingTage": {
                             "type": "custom",
@@ -1302,14 +1348,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "BalancingTage",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
                             "xl": 3,
-                            "newLine": true
+                            "newLine": true,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "BalancingTage"
+                            }
                         },
                         "_ueReglerVollHalteMin": {
                             "type": "custom",
@@ -1318,13 +1366,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "VollHalteMin",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "VollHalteMin"
+                            }
                         },
                         "regelUeberschussPackSocIds": {
                             "type": "text",
@@ -1343,13 +1393,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "SpreizungMax",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "SpreizungMax"
+                            }
                         },
                         "_ueTage": {
                             "type": "custom",
@@ -1358,13 +1410,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "tage",
                             "newLine": true,
                             "xs": 12,
                             "sm": 12,
                             "md": 6,
                             "lg": 6,
-                            "xl": 6
+                            "xl": 6,
+                            "custom": {
+                                "teil": "tage"
+                            }
                         },
                         "_ueUnterF": {
                             "type": "custom",
@@ -1373,14 +1427,16 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "unter",
-                            "gruppe": "F",
                             "newLine": true,
                             "xs": 12,
                             "sm": 12,
                             "md": 12,
                             "lg": 12,
-                            "xl": 12
+                            "xl": 12,
+                            "custom": {
+                                "teil": "unter",
+                                "gruppe": "F"
+                            }
                         },
                         "regelUeberschussZeitId": {
                             "type": "objectId",
@@ -1401,13 +1457,15 @@
                             "i18n": true,
                             "guiApi": 2,
                             "bundlerType": "module",
-                            "teil": "regler",
-                            "feld": "MaxAlterS",
                             "xs": 12,
                             "sm": 6,
                             "md": 3,
                             "lg": 3,
-                            "xl": 3
+                            "xl": 3,
+                            "custom": {
+                                "teil": "regler",
+                                "feld": "MaxAlterS"
+                            }
                         }
                     }
                 },
