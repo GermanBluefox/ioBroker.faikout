@@ -116,8 +116,8 @@ describe('Überschussregelung (solarklimatisieren) - Rechenkern', () => {
         expect(r.ergebnis.state).to.equal('waiting');
         expect(r.ergebnis.laeuft).to.equal(false);
         expect(r.ergebnis.reason).to.match(/Zeitplan|schedule/);
-        // beiPlanAus=true hebt die Sperre auf
-        const k2 = u.konfigPruefen({ beiPlanAus: true }).konfig;
+        // beiPlanAus=true hebt die Sperre auf - nur für die Wirkungen, die selbst einschalten
+        const k2 = u.konfigPruefen({ beiPlanAus: true, betrieb: 'selbst' }).konfig;
         const r2 = u.bewerten(eingang(T0, { planFenster: false }), k2, z, T0);
         expect(r2.ergebnis.laeuft).to.equal(true);
     });
@@ -210,12 +210,164 @@ describe('Überschussregelung (solarklimatisieren) - Rechenkern', () => {
         expect(r2.ergebnis.laeuft).to.equal(true);
     });
 
-    it('nurPv meldet an=true, zusatz an=false', () => {
-        const k1 = u.konfigPruefen({ betrieb: 'nurPv' }).konfig;
-        const k2 = u.konfigPruefen({ betrieb: 'zusatz' }).konfig;
+    it('Wirkung: selbst und nurPv melden an=true, zusatz an=false; unbekannte Wirkung ist ein Fehler', () => {
         const z = { ...zustandVoll(T0), einSeit: T0 - 20 * 60000 };
-        expect(u.bewerten(eingang(T0), k1, z, T0).ergebnis.an).to.equal(true);
-        expect(u.bewerten(eingang(T0), k2, z, T0).ergebnis.an).to.equal(false);
+        for (const [betrieb, an] of [
+            ['selbst', true],
+            ['nurPv', true],
+            ['zusatz', false],
+        ]) {
+            const k = u.konfigPruefen({ betrieb }).konfig;
+            expect(u.konfigPruefen({ betrieb }).fehler).to.equal(null);
+            expect(u.bewerten(eingang(T0), k, z, T0).ergebnis.an, betrieb).to.equal(an);
+        }
+        expect(u.konfigPruefen({ betrieb: 'quatsch' }).fehler).to.be.a('string');
+    });
+
+    describe('1 - Akku-Leistung optional (Vollladung)', () => {
+        const k = u.konfigPruefen({ vollHalteMin: 60 }).konfig;
+        it('ohne Datenpunkt: Ladestand >= 99 % über die Haltezeit gilt als voll -> Start', () => {
+            let z = u.neuerZustand(); // nie voll gewesen -> balancing fällig
+            const ohne = t => eingang(t, { soc: frisch(100, t), packSocs: [], akkuLeistung: null });
+            let r = u.bewerten(ohne(T0), k, z, T0);
+            expect(r.ergebnis.state).to.equal('balancing');
+            z = r.zustand;
+            r = u.bewerten(ohne(T0 + 30 * 60000), k, z, T0 + 30 * 60000);
+            expect(r.zustand.lastFull).to.equal(null); // Haltezeit noch nicht um
+            z = { ...r.zustand, einSeit: T0 };
+            const t2 = T0 + 61 * 60000;
+            r = u.bewerten(ohne(t2), k, z, t2);
+            expect(r.zustand.lastFull).to.equal(t2);
+            expect(r.ergebnis.balancingDue).to.equal(false);
+            expect(r.ergebnis.laeuft).to.equal(true);
+        });
+        it('mit Datenpunkt: Ladeleistung >= 30 W verhindert „voll"', () => {
+            let z = { ...u.neuerZustand(), vollSeit: T0 - 120 * 60000 };
+            const mit = t => eingang(t, { soc: frisch(100, t), packSocs: [], akkuLeistung: frisch(45, t) });
+            const r = u.bewerten(mit(T0), k, z, T0);
+            expect(r.zustand.lastFull).to.equal(null);
+            expect(r.zustand.vollSeit).to.equal(null);
+            expect(r.ergebnis.state).to.equal('balancing');
+            // unter 30 W zählt die Haltezeit
+            const r2 = u.bewerten(eingang(T0, { soc: frisch(100, T0), packSocs: [], akkuLeistung: frisch(10, T0) }), k, u.neuerZustand(), T0);
+            expect(r2.zustand.vollSeit).to.equal(T0);
+        });
+    });
+
+    describe('3 - eigener Sollwert außerhalb des Zeitplans', () => {
+        const z = () => ({ ...zustandVoll(T0), einSeit: T0 - 20 * 60000 });
+        it('selbst + „Auch außerhalb": außerhalb des Fensters gilt „Heizen auf"', () => {
+            const k = u.konfigPruefen({ betrieb: 'selbst', beiPlanAus: true, zielHeizenAus: 21.5 }).konfig;
+            const r = u.bewerten(eingang(T0, { planFenster: false, ziel: 18 }), k, z(), T0);
+            expect(r.ergebnis.laeuft).to.equal(true);
+            expect(r.ergebnis.ziel).to.equal(21.5);
+            expect(r.ergebnis.eigenerSoll).to.equal(true);
+            expect(r.ergebnis.targetShift).to.equal(3.5);
+        });
+        it('nurPv + „Auch außerhalb": Kühlen auf den eigenen Sollwert', () => {
+            const k = u.konfigPruefen({ betrieb: 'nurPv', beiPlanAus: true, zielKuehlenAus: 23 }).konfig;
+            const sommer = eingang(T0, { planFenster: false, raum: frisch(26, T0), aussen: frisch(30, T0), ziel: null });
+            const r = u.bewerten(sommer, k, z(), T0);
+            expect(r.ergebnis.direction).to.equal('cool');
+            expect(r.ergebnis.ziel).to.equal(23);
+            expect(r.ergebnis.targetShift).to.equal(0);
+        });
+        it('im Fenster bleibt es bei Plan-Sollwert + K', () => {
+            const k = u.konfigPruefen({ betrieb: 'selbst', beiPlanAus: true }).konfig;
+            const r = u.bewerten(eingang(T0, { planFenster: true, ziel: 21 }), k, z(), T0);
+            expect(r.ergebnis.ziel).to.equal(22.5);
+            expect(r.ergebnis.eigenerSoll).to.equal(false);
+        });
+        it('zusatz: „Auch außerhalb" wirkt nicht - außerhalb des Fensters kein Start', () => {
+            const k = u.konfigPruefen({ betrieb: 'zusatz', beiPlanAus: true }).konfig;
+            const r = u.bewerten(eingang(T0, { planFenster: false }), k, z(), T0);
+            expect(r.ergebnis.laeuft).to.equal(false);
+            expect(r.ergebnis.state).to.equal('waiting');
+            expect(r.ergebnis.warten).to.equal('schedule');
+        });
+    });
+
+    describe('3 - Wechselrichter-Ausgang (ausgangPlanen)', () => {
+        const gruppe = (geraete, mehr = {}) => ({ steuern: true, probe: false, maxAusgangW: 800, ruheW: 0, geraete, ...mehr });
+        it('Begrenzung: Klima-Verbrauch, höchstens Budget und Wechselrichter max., auf 10 W gerundet', () => {
+            let p = u.ausgangPlanen(gruppe([{ laeuft: true, verbrauchW: 433, budgetW: 650 }]), null);
+            expect(p.schreiben).to.equal(430);
+            p = u.ausgangPlanen(gruppe([{ laeuft: true, verbrauchW: 900, budgetW: 650 }]), null);
+            expect(p.schreiben).to.equal(650);
+            p = u.ausgangPlanen(gruppe([{ laeuft: true, verbrauchW: 1500, budgetW: 1500 }]), null);
+            expect(p.schreiben).to.equal(800);
+        });
+        it('Summe: mehrere Geräte an einem Datenpunkt, nur die laufenden zählen', () => {
+            const p = u.ausgangPlanen(
+                gruppe([
+                    { laeuft: true, verbrauchW: 250, budgetW: 700 },
+                    { laeuft: true, verbrauchW: 300, budgetW: 700 },
+                    { laeuft: false, verbrauchW: 400, budgetW: 700 },
+                ]),
+                null,
+            );
+            expect(p.schreiben).to.equal(550);
+            const q = u.ausgangPlanen(
+                gruppe([
+                    { laeuft: true, verbrauchW: 500, budgetW: 700 },
+                    { laeuft: true, verbrauchW: 500, budgetW: 700 },
+                ]),
+                null,
+            );
+            expect(q.schreiben).to.equal(700); // Summe 1000 > Budget 700
+        });
+        it('nur bei Änderung: gleicher Wert wird nicht erneut geschrieben', () => {
+            const g = gruppe([{ laeuft: true, verbrauchW: 300, budgetW: 650 }]);
+            const p1 = u.ausgangPlanen(g, null);
+            const p2 = u.ausgangPlanen(g, p1.zustand);
+            expect(p1.schreiben).to.equal(300);
+            expect(p2.schreiben).to.equal(null);
+        });
+        it('Ruhewert: einmal, wenn der Modus ruht, danach nichts mehr bis er wieder läuft', () => {
+            const laeuft = gruppe([{ laeuft: true, verbrauchW: 300, budgetW: 650 }], { ruheW: 50 });
+            const ruht = gruppe([{ laeuft: false, verbrauchW: 0, budgetW: null }], { ruheW: 50 });
+            const p1 = u.ausgangPlanen(laeuft, null);
+            const p2 = u.ausgangPlanen(ruht, p1.zustand);
+            expect(p2.schreiben).to.equal(50);
+            const p3 = u.ausgangPlanen(ruht, p2.zustand);
+            expect(p3.schreiben).to.equal(null);
+            const p4 = u.ausgangPlanen(laeuft, p3.zustand);
+            expect(p4.schreiben).to.equal(300); // läuft wieder: auch derselbe Wert wie zuletzt
+            // nach dem Start (kein Zustand) ruht der Modus: einmal den Ruhewert
+            expect(u.ausgangPlanen(ruht, null).schreiben).to.equal(50);
+        });
+        it('kein Schreiben ohne Haken und im Probelauf (dort nur „würde")', () => {
+            const g = [{ laeuft: true, verbrauchW: 300, budgetW: 650 }];
+            expect(u.ausgangPlanen(gruppe(g, { steuern: false }), null).schreiben).to.equal(null);
+            const p = u.ausgangPlanen(gruppe(g, { probe: true }), null);
+            expect(p.schreiben).to.equal(null);
+            expect(p.wuerde).to.equal(300);
+            expect(u.ausgangPlanen(gruppe(g, { probe: true }), p.zustand).wuerde).to.equal(null); // nur bei Änderung
+        });
+    });
+
+    it('Ruhewert wird auf 0 .. Wechselrichter max. begrenzt', () => {
+        expect(u.konfigPruefen({ ruheW: 5000, maxAusgangW: 800 }).konfig.ruheW).to.equal(800);
+        expect(u.konfigPruefen({ ruheW: -3 }).konfig.ruheW).to.equal(0);
+        expect(u.konfigPruefen({}).konfig.ruheW).to.equal(0);
+    });
+
+    it('wartend: der Grund steht in warten (sun / battery / schedule / pause)', () => {
+        const k = u.konfigPruefen().konfig;
+        const r = u.bewerten(eingang(T0, { pv: frisch(100, T0) }), k, zustandVoll(T0), T0);
+        expect(r.ergebnis.warten).to.equal('sun');
+        const r2 = u.bewerten(eingang(T0, { soc: frisch(90, T0), packSocs: [90, 90] }), k, zustandVoll(T0), T0);
+        expect(r2.ergebnis.warten).to.equal('battery');
+    });
+
+    it('5 - feste Volllade-Tage: Tag gewählt und heute noch nicht voll -> balancing', () => {
+        const k = u.konfigPruefen({ balancingWochentage: [4] }).konfig;
+        const z = { ...zustandVoll(T0 - 2 * 24 * 3600000), einSeit: T0 - 20 * 60000 };
+        const r = u.bewerten(eingang(T0, { wochentag: 4 }), k, z, T0);
+        expect(r.ergebnis.balancingDue).to.equal(true);
+        expect(r.ergebnis.state).to.equal('balancing');
+        const r2 = u.bewerten(eingang(T0, { wochentag: 3 }), k, z, T0);
+        expect(r2.ergebnis.balancingDue).to.equal(false);
     });
 
     it('Tagesreset der Zähler beim Ortstagswechsel', () => {

@@ -145,4 +145,127 @@ describe('Regelung: Überschuss im Koordinator (solarklimatisieren)', () => {
         expect(r.ueberschuss.state).to.equal('batteryLow');
         expect(r.wunsch.target).to.equal(21);
     });
+
+    describe('2c - Wirkung „Nur mit Sonnenstrom" (nurPv)', () => {
+        const ohneSonne = { pv: { wert: 40, zeit: T } };
+        it('Zeitplanfenster ohne Sonne -> Gerät aus (der Zeitplan schaltet nicht ein)', () => {
+            const r = koordinator.koordinieren(eingang(ohneSonne), konfig({ betrieb: 'nurPv' }), zustandLauf(), T);
+            expect(r.ueberschuss.laeuft).to.equal(false);
+            expect(r.wunsch).to.eql({ power: false });
+            expect(r.gruende.join(' ')).to.match(/Sonnenstrom|solar power only/);
+        });
+        it('Zeitplanfenster mit Sonne -> an, Richtung und verschobener Sollwert', () => {
+            const r = koordinator.koordinieren(eingang(), konfig({ betrieb: 'nurPv' }), zustandLauf(), T);
+            expect(r.wunsch.power).to.equal(true);
+            expect(r.wunsch.mode).to.equal('heat');
+            expect(r.ueberschussWirkt).to.equal(true);
+        });
+        it('Frostschutz geht trotzdem durch', () => {
+            const k = { ...konfig({ betrieb: 'nurPv' }), frostAb: 12 };
+            const e = eingang(ohneSonne, { fuehler: { aussen: m(5), raum: m(8), feuchte: m(50) } });
+            const r = koordinator.koordinieren(e, k, zustandLauf(), T);
+            expect(r.wunsch.power).to.equal(true);
+            expect(r.wunsch.mode).to.equal('heat');
+        });
+        it('Handeingriff geht trotzdem durch (nichts wird ausgeschaltet)', () => {
+            const r = koordinator.koordinieren(eingang(ohneSonne, { gesperrt: true }), konfig({ betrieb: 'nurPv' }), zustandLauf(), T);
+            expect(r.wunsch.power).to.equal(undefined);
+            expect(r.zustandText).to.equal('manual');
+        });
+        it('selbst: ohne Sonne läuft der Zeitplan weiter (auch mit Netzstrom)', () => {
+            const r = koordinator.koordinieren(eingang(ohneSonne), konfig({ betrieb: 'selbst' }), zustandLauf(), T);
+            expect(r.wunsch.power).to.equal(true);
+            expect(r.wunsch.target).to.equal(21);
+        });
+        it('pausiertes Gerät (Kartenschalter aus): keine Sperre, der Zeitplan läuft', () => {
+            const r = koordinator.koordinieren(
+                eingang(ohneSonne, { schalter: { plan: true, feuchte: true, bedarf: true, ueberschuss: false } }),
+                konfig({ betrieb: 'nurPv' }),
+                zustandLauf(),
+                T,
+            );
+            expect(r.wunsch.power).to.equal(true);
+            expect(r.ueberschuss).to.equal(null);
+        });
+    });
+});
+
+describe('Solarüberschuss im Adapter (main.js + Anlage)', function () {
+    // der erste Aufbau laedt main.js mit allen Modulen - auf einem ausgelasteten Rechner dauert das
+    this.timeout(60000);
+    const { Anlage, aufbau, laufen } = require('./sim/simulator');
+    const START = Date.parse('2026-12-03T11:00:00');
+    const config = (mehr = {}) => ({
+        regelProbelauf: false,
+        regelUeberschussAktiv: true,
+        regelUeberschussBetrieb: 'selbst',
+        regelUeberschussBeiPlanAus: true,
+        regelUeberschussPvId: 'pv.0.leistung',
+        regelUeberschussSocId: 'pv.0.soc',
+        regelUeberschussVollHalteMin: 0,
+        regelUeberschussEinMin: 0,
+        regelUeberschussMinPauseMin: 0,
+        regelUeberschussAusgangSteuern: true,
+        regelUeberschussAusgangSollId: 'pv.0.ausgang',
+        regelUeberschussRuheW: 20,
+        ...mehr,
+    });
+    const sonne = (a, uhr, pv = 700) => () => {
+        a.fremd.set('pv.0.leistung', { val: pv, ts: uhr.t });
+        a.fremd.set('pv.0.soc', { val: 100, ts: uhr.t });
+        if (!a.fremd.has('pv.0.ausgang')) {
+            a.fremd.set('pv.0.ausgang', { val: 0, ts: uhr.t });
+        }
+    };
+
+    it('4 - neues Gerät startet freigegeben, der Kartenschalter pausiert es', async () => {
+        const { a, uhr } = aufbau(config(), START);
+        const anlage = new Anlage({ name: 'Sonne A', temp: 19, outside: 5 });
+        await laufen(a, uhr, anlage, 2, sonne(a, uhr));
+        expect(a.wert('Sonne_A.regulation.surplus.active')).to.equal(true);
+        expect(a.regelung.geraete.get('Sonne_A').schalter.ueberschuss).to.equal(true);
+        await a.regelung.schalter('Sonne_A', 'surplus.active', false);
+        expect(a.regelung.geraete.get('Sonne_A').schalter.ueberschuss).to.equal(false);
+    });
+
+    it('vorhandener Datenpunkt mit false bleibt false', async () => {
+        const { a, uhr } = aufbau(config(), START);
+        a.werte.set('Sonne_B.regulation.surplus.active', { val: false, ack: true });
+        const anlage = new Anlage({ name: 'Sonne B', temp: 19, outside: 5 });
+        await laufen(a, uhr, anlage, 2, sonne(a, uhr));
+        expect(a.wert('Sonne_B.regulation.surplus.active')).to.equal(false);
+    });
+
+    it('3 - schreibt den Ausgang (Klima-Verbrauch, höchstens Budget) und einmal den Ruhewert', async () => {
+        const { a, uhr } = aufbau(config(), START);
+        const anlage = new Anlage({ name: 'Sonne C', temp: 19, outside: 5 });
+        await laufen(a, uhr, anlage, 4, sonne(a, uhr));
+        expect(a.wert('Sonne_C.regulation.surplus.state')).to.equal('running');
+        await a.regelung.ausgangSchreiben();
+        const erst = (a.fremdGeschrieben || []).filter(w => w.id === 'pv.0.ausgang');
+        expect(erst).to.have.length(1);
+        const verbrauch = a.wert('Sonne_C.status.consumption');
+        const budget = a.wert('Sonne_C.regulation.surplus.budgetW');
+        expect(erst[0].wert.val).to.equal(Math.round(Math.min(verbrauch, budget, 800) / 10) * 10);
+        expect(erst[0].wert.ack).to.equal(false);
+        // gleicher Stand: nichts Neues
+        await a.regelung.ausgangSchreiben();
+        expect((a.fremdGeschrieben || []).filter(w => w.id === 'pv.0.ausgang')).to.have.length(1);
+        // pausiert -> einmal der Ruhewert, danach nichts mehr
+        await a.regelung.schalter('Sonne_C', 'surplus.active', false);
+        await a.regelung.ausgangSchreiben();
+        await a.regelung.ausgangSchreiben();
+        const alle = a.fremdGeschrieben.filter(w => w.id === 'pv.0.ausgang').map(w => w.wert.val);
+        expect(alle.slice(1)).to.eql([20]);
+    });
+
+    it('3 - im Probelauf und ohne Haken wird nichts geschrieben', async () => {
+        for (const mehr of [{ regelProbelauf: true }, { regelUeberschussAusgangSteuern: false }]) {
+            const { a, uhr } = aufbau(config(mehr), START);
+            const anlage = new Anlage({ name: 'Sonne D', temp: 19, outside: 5 });
+            await laufen(a, uhr, anlage, 4, sonne(a, uhr));
+            await a.regelung.ausgangSchreiben();
+            expect(a.fremdGeschrieben || [], JSON.stringify(mehr)).to.eql([]);
+        }
+    });
 });

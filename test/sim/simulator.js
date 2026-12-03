@@ -77,6 +77,14 @@ class Attrappe {
     async getForeignStateAsync(id) {
         return this.fremd.get(id) || null;
     }
+    async getForeignObjectAsync(id) {
+        return this.fremd.has(id) ? { _id: id, type: 'state', common: {}, native: {} } : null;
+    }
+    async setForeignStateAsync(id, wert) {
+        this.fremdGeschrieben = this.fremdGeschrieben || [];
+        this.fremdGeschrieben.push({ id, wert });
+        this.fremd.set(id, { val: wert && typeof wert === 'object' ? wert.val : wert, ts: Date.now() });
+    }
     wert(id) {
         const s = this.werte.get(id);
         return s ? s.val : undefined;
