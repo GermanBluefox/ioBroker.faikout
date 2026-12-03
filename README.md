@@ -295,6 +295,20 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### 1.2.7 (2026-12-03)
+- Admin reorganised (presentation only, the settings and their keys are unchanged): **"Solar surplus"** has its own
+  tab behind "Climate control". New section **Data sources**: everything the adapter reads and writes for the solar
+  surplus in one place, grouped as sun / battery / inverter output, each with required/optional/written, its live
+  value and what it is used for (and what happens without it). The fields can be filled in while the mode is still
+  off. Values that come from the devices (room temperature, schedule window, outside temperature, consumption) are
+  shown for checking. Three steps instead of four: sun, battery, room & schedule ("Also outside the schedule" only
+  appears where it has an effect). Single packs, timestamp and inverter max. moved from fine tuning to the data sources.
+- **"Rooms & schedules"** (formerly "Schedules"): per unit a card with target (weekly schedule) − actual (room sensor)
+  → what the unit gets, the room sensor (source, data point with live value, way, interval, slow sensor) and frost
+  protection. These fields moved there from the device card in "Climate control", which keeps a read-only line with
+  the room temperature.
+- More admin labels translated into all eleven languages.
+
 ### 1.2.6 (2026-12-03)
 - Surplus mode reworked and renamed "Solar surplus" ("Solarüberschuss"): the settings section is a drawing of
   sun → battery → schedule → room with live values, and every threshold is a marker you drag (mouse/touch), move with
