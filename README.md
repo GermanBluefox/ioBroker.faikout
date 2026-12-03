@@ -296,6 +296,17 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	### **WORK IN PROGRESS**
 -->
 ### 1.2.5 (2026-12-03)
+- New control mode "solarklimatisieren" (PV surplus): uses surplus PV power from a balcony power plant / battery
+  efficiently to heat (winter) or cool (summer) — an efficiency add-on, never forced or grid heating. It only switches
+  on when there is surplus, the battery is full enough **and** the active schedule window allows it (the schedule is a
+  hard on-gate; running outside it is an opt-in, off by default). The main control is a setpoint shift (room as a heat
+  store); the power limit only caps against grid draw (`demand = min(demand control, surplus budget)`). Battery
+  thresholds (start/stop/hard-lock/release), hysteresis, cycle protection and cell-balancing priority are all
+  configurable, and every data source (PV, SoC, pack SoCs, battery/output power, timestamp) is a freely assignable data
+  point — nothing is hard-wired. Runs under the global dry-run like the rest of the control; priority is
+  protection > manual override > surplus > schedule. New settings section "Überschuss (solarklimatisieren)" and data
+  points `<device>.regulation.surplus.*` (state, reason, direction, available/budget W, SoC, setpoint shift, runtime/
+  energy/starts today, balancing due, writable battery and power thresholds).
 - Works without `ha.enable` now: when the module's "Home Assistant" setting is off, `state/<name>` carries diagnostics
   only, but the native status message `state/<name>/status` holds the same values. The adapter translates it (room
   temperature, setpoint, energy counters, mode, fan, swing, preset, compressor etc.) so temperatures, mode and energy
