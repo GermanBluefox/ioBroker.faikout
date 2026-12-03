@@ -956,6 +956,7 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         expect(Object.keys(items).filter(x => x.startsWith('regel'))).to.eql([
             'regelKopf',
             'regelGrenze',
+            'regelGrenzeGrund',
             'regelPlan',
             'regelHand',
             'regelFortsetzen',
@@ -998,6 +999,32 @@ describe('Device-Manager: Regelung auf der Karte', () => {
         }
         // Szene nur bei eingeschaltetem Wochenplan
         expect(items.regelPlan.hidden).to.equal('_states.a?.val !== true');
+    });
+
+    it('Leistungsgrenze: kurzer Grund auf der Karte, bei Ueberlaenge mit Ellipsis (voller Text bleibt im Detail)', async () => {
+        const lang =
+            'Kennlinie Heizen bei 5 °C → 61 %; Raum 21,5 °C / Ziel 21,0 °C | wartet (Begrenzung der Sendungen) bis 14:05 | würde senden';
+        const { a } = await mitRegelung({ 'regulation.demand.reason': lang });
+        const items = (await kartenLaden(a)).karten[0].customInfo.schema.items;
+        const g = items.regelGrenzeGrund;
+        expect(g, 'regelGrenzeGrund vorhanden').to.not.equal(undefined);
+        // haengt live an Grund und Aktiv-Schalter, steht direkt nach der Grenze-Zeile
+        expect(g.dependsOnStates).to.eql({
+            r: `faikout.0.${ID}.regulation.demand.reason`,
+            a: `faikout.0.${ID}.regulation.demand.active`,
+        });
+        expect(Object.keys(items).indexOf('regelGrenzeGrund')).to.equal(Object.keys(items).indexOf('regelGrenze') + 1);
+        // nur bei aktiver Bedarfsregelung mit Grund
+        expect(g.hidden).to.equal('_states.a?.val !== true || !_states.r?.val');
+        // eine Zeile, Ueberlauf abgeschnitten -> kein langer Text ueber den Kartenrand (Admin 8.3.7)
+        const html = muster(g.text.func.de, { r: lang });
+        expect(html).to.contain('white-space:nowrap');
+        expect(html).to.contain('overflow:hidden');
+        expect(html).to.contain('text-overflow:ellipsis');
+        expect(html).to.contain('max-width:100%');
+        // der volle Grund steckt im Text und als title fuer die Maus (voll ausserdem im Detail-Dialog)
+        expect(html).to.contain('würde senden');
+        expect(html).to.contain('title=');
     });
 
     it('Automatik: je Regelung eine beschriftete Schalterzeile (Zustand am Schalter, nicht nur als Farbe), Hinweis "wirkt sofort"', async () => {

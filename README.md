@@ -302,6 +302,9 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
   appear even without `ha.enable`. Still only available with `ha.enable`: the setpoint range/step (Home Assistant
   discovery), the rpm unit for compressor/fan (factory default is Hz) and the HVAC `action`; `ha.enable` on stays
   recommended, and the previous warning is now a softer note.
+- Device card: a short reason for the power limit (`regulation.demand.reason`, including the wait hint) now appears
+  right under the "Power limit" line – on one line, cut off with an ellipsis so a long text never runs over the card
+  edge. The full reason stays in the device details dialog as before.
 - Less log spam (#15): repeated connect/disconnect of a module on the adapter's own MQTT broker – e.g. while the units
   are without power – no longer fills the log with one line per change. A single, clean change stays at `info` level; a
   flapping connection is announced once, then logged at `debug` level with a counter, summarised every 15 minutes and
