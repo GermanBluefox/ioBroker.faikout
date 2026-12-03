@@ -792,7 +792,8 @@ function PvBild(props: { c: Kontext }): React.JSX.Element {
                 beschriftung={`${t('ausUnter')} ${w(V.AusW)}`}
                 valText={w(V.AusW)}
                 lx={332}
-                ly={ya - 7}
+                // liegen die Schwellen eng beieinander, steht „Aus unter“ unter seiner Linie statt über „Ein ab“ (auch beim Ziehen)
+                ly={ya - ye < 20 ? ya + 17 : ya - 7}
                 an="end"
             />
             <Marke
