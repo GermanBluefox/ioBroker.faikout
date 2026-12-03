@@ -322,7 +322,6 @@
   "textMultisplitHinweis": "Several indoor units on one outdoor unit (multi split)? Assign them in the tab “Multi split” – then the outdoor unit is counted only once.",
   "ueFein": "Fine tuning – defaults usually fit",
   "tabUeberschuss": "Solar surplus",
-  "headerUeberschussKurz": "Solar surplus",
   "ueDpW": "Data point · W",
   "ueDpWVorzeichen": "Data point · W (sign does not matter)",
   "ueDpProzent": "Data point · %",

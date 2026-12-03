@@ -1825,6 +1825,7 @@ function Jetzt(props: {
     };
     let gross = '–';
     let klein = '';
+    let wert: number | null = null;
     if (leer) {
         klein = c.t('wNichtBelegt');
     } else if (!props.alive || !props.senden) {
@@ -1833,6 +1834,7 @@ function Jetzt(props: {
         const m = erster('soc');
         if (m && m.wert !== null) {
             const w = m.wert;
+            wert = w;
             gross = `${c.num(Math.round(w))} %`;
             klein =
                 w < c.V.SocSperre
@@ -1848,6 +1850,7 @@ function Jetzt(props: {
         const e = erster('einsp');
         const m = e || erster('pv');
         if (m && m.wert !== null) {
+            wert = m.wert;
             gross = `${c.num(Math.round(m.wert))} W`;
             const stand =
                 m.wert >= c.V.EinW ? c.t('jPvUeber') : m.wert < c.V.AusW ? c.t('jPvUnter') : c.t('jPvZwischen');
@@ -1857,9 +1860,96 @@ function Jetzt(props: {
     return (
         <div className="jetzt">
             <label>{c.t('jTitel')}</label>
-            <div className="jg">{gross}</div>
+            {props.art === 'soc' ? (
+                <SocJetzt
+                    c={c}
+                    wert={wert}
+                    text={gross}
+                />
+            ) : (
+                <PvJetzt
+                    c={c}
+                    wert={wert}
+                    text={gross}
+                />
+            )}
             <div className="h">{klein}</div>
         </div>
+    );
+}
+
+/** „Gerade jetzt“ der Sonne als Balken: Bereich aus / dazwischen / ein, Marke beim aktuellen Wert. */
+function PvJetzt(props: { c: Kontext; wert: number | null; text: string }): React.JSX.Element {
+    const { c, wert } = props;
+    const { V, F, t, num } = c;
+    const skala = Math.max(Number(V.EinW) * 2, Number(V.MaxAusgangW), wert !== null ? wert * 1.1 : 0, 100);
+    const x = (w: number): number => 10 + (280 * klemmen(w, 0, skala)) / skala;
+    const xa = x(V.AusW);
+    const xe = x(V.EinW);
+    return (
+        <svg
+            viewBox="0 0 300 74"
+            role="img"
+            aria-label={`${t('jTitel')}: ${props.text}`}
+        >
+            <rect x="10" y="30" width={xa - 10} height="12" fill={F.zone} />
+            <rect x={xa} y="30" width={xe - xa} height="12" fill={F.warn} opacity=".3" />
+            <rect x={xe} y="30" width={290 - xe} height="12" fill={F.warn} opacity=".75" />
+            <path d={`M${xa} 26v20M${xe} 26v20`} stroke={F.text} strokeWidth="1.5" />
+            <text x={xa - 2} y="58" textAnchor="end" className="s d">{`${t('ausUnter')} ${num(V.AusW)}\u00a0W`}</text>
+            <text x={xe + 2} y="58" textAnchor="start" className="s d">{`${t('einAb')} ${num(V.EinW)}\u00a0W`}</text>
+            {wert !== null ? (
+                <g>
+                    <path d={`M${x(wert)} 44l-6 -14h12z`} transform={`translate(0 -16)`} fill={F.pri} />
+                    <text x={klemmen(x(wert), 40, 260)} y="11" textAnchor="middle" className="b" style={{ fontSize: 13, fill: F.pri }}>
+                        {props.text}
+                    </text>
+                </g>
+            ) : (
+                <text x="150" y="16" textAnchor="middle" className="b d" style={{ fontSize: 13 }}>{props.text}</text>
+            )}
+        </svg>
+    );
+}
+
+/** „Gerade jetzt“ des Akkus: Ladestand-Balken mit den Zonen Sperre, Stop, Halten, Start. */
+function SocJetzt(props: { c: Kontext; wert: number | null; text: string }): React.JSX.Element {
+    const { c, wert } = props;
+    const { V, F, t } = c;
+    const x = (p: number): number => 10 + 2.7 * klemmen(p, 0, 100);
+    const zonen: [number, number, string, number][] = [
+        [0, V.SocSperre, F.bad, 0.55],
+        [V.SocSperre, V.SocStop, F.zone, 1],
+        [V.SocStop, V.SocStart, F.warn, 0.35],
+        [V.SocStart, 100, F.ok, 0.55],
+    ];
+    return (
+        <svg
+            viewBox="0 0 300 74"
+            role="img"
+            aria-label={`${t('jTitel')}: ${props.text}`}
+        >
+            <rect x="9" y="27" width="272" height="18" rx="3" fill="none" stroke={F.text} strokeWidth="1.5" />
+            <rect x="282" y="32" width="5" height="8" rx="1" fill={F.text} />
+            {zonen.map(([a, b, farbe, deckung], i) => (
+                <rect key={i} x={x(a)} y="29" width={Math.max(0, x(b) - x(a))} height="14" fill={farbe} opacity={deckung} />
+            ))}
+            {wert !== null ? (
+                <g>
+                    <rect x="10" y="33" width={Math.max(0, x(wert) - 10)} height="6" fill={F.text} opacity=".55" />
+                    <path d={`M${x(wert)} 28l-6 -12h12z`} fill={F.pri} />
+                    <text x={klemmen(x(wert), 30, 270)} y="11" textAnchor="middle" className="b" style={{ fontSize: 13, fill: F.pri }}>
+                        {props.text}
+                    </text>
+                </g>
+            ) : (
+                <text x="150" y="16" textAnchor="middle" className="b d" style={{ fontSize: 13 }}>{props.text}</text>
+            )}
+            <path d={`M${x(V.SocSperre)} 45v17M${x(V.SocStop)} 45v5M${x(V.SocStart)} 45v17`} stroke={F.text} strokeWidth="1.2" />
+            <text x={Math.max(10, x(V.SocSperre) + 3)} y="72" textAnchor="start" className="s" style={{ fill: F.bad }}>{`${t('sperreUnter')} ${c.num(V.SocSperre)}\u00a0%`}</text>
+            <text x={x(V.SocStop) - 3} y="60" textAnchor="end" className="s d">{`${t('stopUnter')} ${c.num(V.SocStop)}\u00a0%`}</text>
+            <text x={x(V.SocStart) - 3} y="72" textAnchor="end" className="s" style={{ fill: F.ok }}>{`${t('startAb')} ${c.num(V.SocStart)}\u00a0%`}</text>
+        </svg>
     );
 }
 
@@ -2286,7 +2376,10 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
                 '& .tile svg': { maxWidth: 220 },
                 '& .tile svg text': { fontSize: '9px' },
                 '& .raumrahmen': { mt: '8px', overflowX: 'auto' },
-                '& [data-box=raum]': { minWidth: 660 },
+                '& [data-box=raum]': { minWidth: 660, maxWidth: 940 },
+                // die Bilder von Sonne und Akku nicht über die ganze Breite aufblasen (Schrift bliebe sonst riesig)
+                '& [data-box=pv], & [data-box=soc]': { maxWidth: 560 },
+                '& .jetzt svg': { maxWidth: 360 },
                 '& .sub': { fontSize: 12, textTransform: 'uppercase', letterSpacing: '.06em', color: F.dim, mt: '6px' },
                 '& .f label': { display: 'block', fontSize: '11.5px', color: F.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
                 '& .f.heat label': { color: F.heat },
@@ -2382,7 +2475,6 @@ export function UeberschussAnsicht(props: AnsichtProps): React.JSX.Element | nul
                 '& .gw b': { fontWeight: 500 },
                 '& .jetzt': { border: `1px solid ${F.div}`, borderRadius: '6px', p: '8px 12px', mt: '10px' },
                 '& .jetzt label': { display: 'block', fontSize: '11.5px', color: F.dim },
-                '& .jetzt .jg': { fontSize: 22, fontWeight: 500, lineHeight: 1.3 },
                 '& .jetzt .h': { fontSize: 12, color: F.dim },
                 '& .warnb': {
                     mt: '8px',
