@@ -466,7 +466,7 @@ describe('Multisplit am Adapter', () => {
         ).to.equal(true);
     });
 
-    it('zugeordnet: Datenpunkte des Außengeräts - Leistung und Energie einmal, Anteile, System-COP; Altes wird gelöscht', async () => {
+    it('zugeordnet: Datenpunkte des Außengeräts - Leistung und Energie einmal, Anteile, System-COP; Altes bleibt erhalten (Hinweis)', async () => {
         const a = attrappe(
             { aussengeraete: [{ id: 'a1', name: 'Garten', innen: [{ geraet: 'wz' }, { geraet: 'sz' }] }] },
             werte,
@@ -496,7 +496,9 @@ describe('Multisplit am Adapter', () => {
         ]);
         expect(a.objekte.get('outdoorUnits.a1').common.name).to.equal('Garten');
         expect(a.objekte.get('outdoorUnits.a1').type).to.equal('channel');
-        expect(a.objekte.has('geloescht:outdoorUnits.alt')).to.equal(true);
+        // Nutzerregel: nicht mehr automatisch loeschen - der verwaiste Kanal bleibt, nur ein Hinweis
+        expect(a.objekte.has('geloescht:outdoorUnits.alt')).to.equal(false);
+        expect(a.meldungen.some(m => m.startsWith('WARN Outdoor unit "alt"') && m.includes('are kept'))).to.equal(true);
         expect(a.meldungen.filter(m => m.includes('appear to share'))).to.deep.equal([]);
         expect(vb.aussengeraetVon('sz')).to.equal('a1');
         for (const f of FELDER) {

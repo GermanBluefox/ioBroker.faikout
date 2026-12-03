@@ -302,6 +302,11 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
   appear even without `ha.enable`. Still only available with `ha.enable`: the setpoint range/step (Home Assistant
   discovery), the rpm unit for compressor/fan (factory default is Hz) and the HVAC `action`; `ha.enable` on stays
   recommended, and the previous warning is now a softer note.
+- No data points are deleted automatically any more: during migrations (`consumption.*` from the old `verbrauch.*`,
+  `regulation.*` from the old `regel.*`, a field that was in the wrong channel) and for an outdoor unit that is no
+  longer configured, the old objects are now kept and only reported in the log once – delete them manually if no longer
+  needed. Values are taken over as before; only objects the user removes are deleted. Nothing is lost on migration, a
+  unit going offline never deletes anything.
 - Device card: a short reason for the power limit (`regulation.demand.reason`, including the wait hint) now appears
   right under the "Power limit" line – on one line, cut off with an ellipsis so a long text never runs over the card
   edge. The full reason stays in the device details dialog as before.

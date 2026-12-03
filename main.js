@@ -1021,7 +1021,9 @@ class Faikout extends utils.Adapter {
      * auf die englischen (`consumption.total.today` ...) um.
      *
      * Review vom 11.10.2026: Objekt-IDs muessen englisch sein. Damit beim Update nichts verloren
-     * geht, werden die letzten Werte uebernommen und erst danach die alten Objekte geloescht.
+     * geht, werden die letzten Werte uebernommen; die alten Objekte werden NICHT geloescht (Nutzerregel:
+     * nichts automatisch loeschen), sie bleiben stehen und der Umzug meldet das einmal. Uebernommen wird
+     * nur, was unter consumption.* noch leer ist, damit ein zweiter Start keine Live-Werte ueberschreibt.
      * Die JSON-Reihen bekommen dabei ihre englischen Schluessel (hour/day/month). Was der
      * History-Adapter unter den alten IDs aufgezeichnet hat, bleibt dort stehen - die neuen
      * Datenpunkte werden wieder angemeldet und zeichnen ab jetzt auf.
@@ -1040,6 +1042,10 @@ class Faikout extends utils.Adapter {
             if (!(await this.getObjectAsync(`${id}.verbrauch`))) {
                 continue;
             }
+            // Nichts automatisch loeschen: der alte verbrauch.*-Zweig bleibt stehen. Damit ein zweiter
+            // Start die Live-Werte nicht mit alten ueberschreibt, wird nur uebernommen, was unter
+            // consumption.* noch leer ist; gemeldet wird einmal, falls wirklich etwas uebernommen wurde.
+            let bewegt = false;
             for (const z of ZAEHLER) {
                 const altBasis = `${id}.verbrauch.${z.alt}`;
                 if (!(await this.getObjectAsync(altBasis))) {
@@ -1048,34 +1054,46 @@ class Faikout extends utils.Adapter {
                 await this.verbrauchAnlegen(id, z);
                 const neuBasis = `${id}.${CONSUMPTION}.${z.zweig}`;
                 for (const f of VERBRAUCH_FELDER) {
+                    const neu = await this.getStateAsync(`${neuBasis}.${f.id}`);
+                    if (neu && neu.val !== null && neu.val !== undefined) {
+                        continue; // schon uebernommen - Live-Wert nicht ueberschreiben
+                    }
                     const alt = await this.getStateAsync(`${altBasis}.${f.alt}`);
                     if (alt && alt.val !== null && alt.val !== undefined) {
                         await this.setState(`${neuBasis}.${f.id}`, { val: alt.val, ack: true });
+                        bewegt = true;
                     }
                 }
                 for (const r of VERBRAUCH_REIHEN) {
+                    const neu = await this.getStateAsync(`${neuBasis}.${r.id}`);
+                    if (neu && neu.val !== null && neu.val !== undefined) {
+                        continue; // schon uebernommen - nicht ueberschreiben
+                    }
                     const alt = await this.getStateAsync(`${altBasis}.${r.alt}`);
                     if (!alt || typeof alt.val !== 'string') {
                         continue;
                     }
                     try {
                         const reihe = JSON.parse(alt.val).map(e => {
-                            const neu = {};
+                            const neu2 = {};
                             for (const [k, v] of Object.entries(e)) {
-                                neu[umbenennen[k] || k] = v;
+                                neu2[umbenennen[k] || k] = v;
                             }
-                            return neu;
+                            return neu2;
                         });
                         await this.setState(`${neuBasis}.${r.id}`, { val: JSON.stringify(reihe), ack: true });
+                        bewegt = true;
                     } catch {
                         // unbrauchbare Reihe - sie entsteht mit der naechsten Meldung neu
                     }
                 }
             }
-            await this.delObjectAsync(`${id}.verbrauch`, { recursive: true });
-            this.log.info(
-                `${geraet.common && geraet.common.name}: consumption states moved from "verbrauch.*" to "${CONSUMPTION}.*".`,
-            );
+            // Nutzerregel: den alten verbrauch.*-Zweig NICHT loeschen - er bleibt stehen, einmaliger Hinweis.
+            if (bewegt) {
+                this.log.info(
+                    `${geraet.common && geraet.common.name}: consumption states moved from "verbrauch.*" to "${CONSUMPTION}.*". The old "verbrauch.*" objects are kept - delete them manually if no longer needed.`,
+                );
+            }
         }
     }
 
@@ -1145,11 +1163,15 @@ class Faikout extends utils.Adapter {
                     continue;
                 }
                 // Falscher Kanal: bis 0.0.16 unbekannte Felder (dma, restart) lagen unter status.*,
-                // gehoeren aber nach info.*. Umziehen mit dem letzten Wert.
+                // gehoeren aber nach info.*. Wert in den richtigen Kanal uebernehmen - aber nur einmal,
+                // solange es den neuen Datenpunkt noch nicht gibt (das alte Objekt bleibt stehen).
                 const teile = o._id.slice(this.namespace.length + 1).split('.');
                 if (teile.length === 3 && teile[1] !== def.kanal && KANAELE.includes(teile[1])) {
-                    await this.objektUmziehen(o, teile[0], def, feld);
-                    angepasst++;
+                    const neuId = `${teile[0]}.${def.kanal}.${felder.objektId(feld)}`;
+                    if (!(await this.getObjectAsync(neuId))) {
+                        await this.objektUmziehen(o, teile[0], def, feld);
+                        angepasst++;
+                    }
                     continue;
                 }
                 const name = namen.vollerName(def.name);
@@ -1167,8 +1189,10 @@ class Faikout extends utils.Adapter {
     }
 
     /**
-     * Legt einen Datenpunkt im richtigen Kanal neu an, uebernimmt den letzten Wert und loescht
-     * den alten.
+     * Legt einen Datenpunkt im richtigen Kanal neu an und uebernimmt den letzten Wert. Das alte
+     * Objekt im falschen Kanal wird NICHT geloescht (Nutzerregel: nichts automatisch loeschen) -
+     * es bleibt stehen, der Hinweis erscheint einmal (der Aufrufer ruft dies nur auf, solange es den
+     * neuen Datenpunkt noch nicht gibt).
      *
      * @param {object} alt       bisheriges Objekt
      * @param {string} geraetId  Objekt-ID des Geraets
@@ -1182,8 +1206,9 @@ class Faikout extends utils.Adapter {
         if (wert && wert.val !== null && wert.val !== undefined) {
             await this.setState(neuId, { val: wert.val, ack: true });
         }
-        await this.delForeignObjectAsync(alt._id);
-        this.log.info(`State ${alt._id} moved to ${this.namespace}.${neuId}.`);
+        this.log.warn(
+            `State ${alt._id} is in the wrong channel; its value was copied to ${this.namespace}.${neuId}. The old object is kept - delete it manually if no longer needed.`,
+        );
     }
 
     async zaehlerstandSichern(id, g) {
@@ -1197,6 +1222,10 @@ class Faikout extends utils.Adapter {
     }
 
     // ---------------------------------------------------------------- Umbenennen und Loeschen (Issue #6)
+    // Grundsatz (Nutzerregel): Der Adapter loescht nie von sich aus Datenpunkte - auch nicht bei
+    // Migrationen (verbrauch.*, regel.*, falscher Kanal) oder bei einem offline/nicht mehr konfigurierten
+    // Geraet. Nicht mehr Benoetigtes bleibt stehen und wird nur im Log gemeldet. Geloescht wird nur, was
+    // der NUTZER selbst entfernt - darauf reagieren die folgenden Funktionen (vergessen, nicht loeschen).
 
     /**
      * Ist das Geraet noch im Speicher UND sein Geraeteobjekt noch vorhanden? Fehlt das Objekt (vom

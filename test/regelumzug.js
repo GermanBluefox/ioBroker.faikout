@@ -95,12 +95,15 @@ describe('Regelung: Umzug regel.* -> regulation.*', () => {
         }
     });
 
-    it('Werte, Schalter, Plan und Zustand ziehen um; alte Objekte samt Kanaelen sind weg', async () => {
+    it('Werte, Schalter, Plan und Zustand ziehen um; alte Objekte bleiben erhalten', async () => {
         const { a } = aufbau({ regelProbelauf: false }, START);
         altbestand(a, 'Alt_A');
         expect(await umzug.umziehen(a)).to.equal(1);
-        expect(alteIds(a)).to.eql([]);
-        expect([...a.werte.keys()].filter(k => k.includes('.regel.') || k.endsWith('demandFaehig'))).to.eql([]);
+        // Nutzerregel: nichts automatisch loeschen - die alten regel.*-Objekte und ihre Werte bleiben.
+        expect(alteIds(a).length).to.be.greaterThan(0);
+        expect(a.objekte.has('Alt_A.regel.bedarf.aktiv')).to.equal(true);
+        expect(a.wert('Alt_A.regel.bedarf.aktiv')).to.equal(true);
+        expect(a.wert('Alt_A.info.demandFaehig')).to.equal('nein');
         const w = rel => a.wert(`Alt_A.${rel}`);
         expect(w('regulation.demand.active')).to.equal(true);
         expect(w('regulation.demand.dryRun')).to.equal(false);
@@ -171,7 +174,8 @@ describe('Regelung: Umzug regel.* -> regulation.*', () => {
         await umzug.umziehen(a);
         expect(a.wert('Alt_E.regulation.schedule.active')).to.equal(false);
         expect(a.wert('Alt_E.regulation.schedule.weekJson')).to.equal(planText);
-        expect(alteIds(a)).to.eql([]);
+        // alte Objekte bleiben erhalten (nichts automatisch loeschen)
+        expect(alteIds(a).length).to.be.greaterThan(0);
     });
 
     it('unlesbarer Zustand und unbekannte Werte gehen unveraendert hinueber', () => {
@@ -194,8 +198,9 @@ describe('Regelung: Umzug regel.* -> regulation.*', () => {
         expect(a.wert('Plan_U.regulation.schedule.level')).to.equal('Absenken');
         expect(anlage.target).to.equal(19);
         expect(a.wert('Plan_U.regulation.demand.dryRun')).to.equal(false);
-        expect(alteIds(a)).to.eql([]);
-        expect([...a.werte.keys()].filter(k => k.includes('.regel.'))).to.eql([]);
+        // alte Objekte und ihre Werte bleiben erhalten (nichts automatisch loeschen)
+        expect(alteIds(a).length).to.be.greaterThan(0);
+        expect(a.wert('Plan_U.regel.zustand')).to.equal('ok');
     });
 });
 
@@ -223,30 +228,32 @@ describe('Regelung: Umzug schedule.scene -> schedule.level (Zwischenstand vor "T
         expect(regel.DATENPUNKTE_REGEL).to.not.have.any.keys('schedule.scene', 'schedule.nextScene');
     });
 
-    it('Wert und eigene Einstellungen (History) ziehen um, die alten Objekte sind weg; ein zweiter Lauf tut nichts', async () => {
+    it('Wert und eigene Einstellungen (History) ziehen um, die alten Objekte bleiben erhalten; ein zweiter Lauf tut nichts', async () => {
         const { a } = aufbau({}, START);
         zwischenstand(a, 'Zw_A', { 'history.0': { enabled: true } });
-        expect(await umzug.geraetUmziehen(a, 'Zw_A')).to.eql({ umgezogen: 2, geloescht: false, umbenannt: 2 });
-        expect(a.objekte.has('Zw_A.regulation.schedule.scene')).to.equal(false);
-        expect(a.objekte.has('Zw_A.regulation.schedule.nextScene')).to.equal(false);
-        expect(a.werte.has('Zw_A.regulation.schedule.scene')).to.equal(false);
+        expect(await umzug.geraetUmziehen(a, 'Zw_A')).to.eql({ umgezogen: 0, umbenannt: 2 });
+        // alte Objekte und ihr Wert bleiben stehen (nichts automatisch loeschen)
+        expect(a.objekte.has('Zw_A.regulation.schedule.scene')).to.equal(true);
+        expect(a.objekte.has('Zw_A.regulation.schedule.nextScene')).to.equal(true);
+        expect(a.wert('Zw_A.regulation.schedule.scene')).to.equal('Komfort');
         expect(a.wert('Zw_A.regulation.schedule.level')).to.equal('Komfort');
         expect(a.wert('Zw_A.regulation.schedule.nextLevel')).to.equal('Absenken');
         expect(a.objekte.get('Zw_A.regulation.schedule.level').common.custom).to.eql({ 'history.0': { enabled: true } });
         expect(a.objekte.get('Zw_A.regulation.schedule.level').common.name.de).to.equal('Aktuelle Temperaturstufe');
         expect(a.zeilen.filter(z => /renamed/.test(z.text))).to.have.length(0); // geloggt wird in umziehen()
-        expect(await umzug.geraetUmziehen(a, 'Zw_A')).to.eql({ umgezogen: 0, geloescht: false, umbenannt: 0 });
+        expect(await umzug.geraetUmziehen(a, 'Zw_A')).to.eql({ umgezogen: 0, umbenannt: 0 });
     });
 
-    it('gibt es level schon, bleibt sein Wert; umziehen() meldet die Umbenennung im Log', async () => {
+    it('gibt es level schon, bleibt sein Wert; die alte scene bleibt erhalten, kein erneuter Hinweis', async () => {
         const { a } = aufbau({}, START);
         zwischenstand(a, 'Zw_B');
         await regel.objekteAnlegen(a, 'Zw_B', false);
         a.werte.set('Zw_B.regulation.schedule.level', { val: 'Abwesend', ack: true });
         await umzug.umziehen(a);
         expect(a.wert('Zw_B.regulation.schedule.level')).to.equal('Abwesend');
-        expect(a.objekte.has('Zw_B.regulation.schedule.scene')).to.equal(false);
-        expect(a.zeilen.filter(z => /2 control states renamed/.test(z.text))).to.have.length(1);
+        expect(a.objekte.has('Zw_B.regulation.schedule.scene')).to.equal(true); // bleibt erhalten
+        // level stand schon - es wird nichts umgezogen, also kein (erneuter) Hinweis
+        expect(a.zeilen.filter(z => /renamed/.test(z.text))).to.have.length(0);
     });
 
     it('Vorabstand regel.plan.szene: landet in einem Schritt unter level', async () => {
@@ -255,7 +262,8 @@ describe('Regelung: Umzug schedule.scene -> schedule.level (Zwischenstand vor "T
         await umzug.umziehen(a);
         expect(a.wert('Alt_L.regulation.schedule.level')).to.equal('Komfort');
         expect(a.wert('Alt_L.regulation.schedule.nextLevel')).to.equal('Absenken');
-        expect([...a.objekte.keys()].filter(k => /scene|Scene|szene|Szene/.test(k))).to.eql([]);
+        // die alte regel.plan.szene bleibt als Objekt erhalten (nichts automatisch loeschen)
+        expect(a.objekte.has('Alt_L.regel.plan.szene')).to.equal(true);
     });
 });
 
