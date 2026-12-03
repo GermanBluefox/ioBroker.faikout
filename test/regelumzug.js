@@ -75,7 +75,10 @@ describe('Regelung: Umzug regel.* -> regulation.*', () => {
     it('Zuordnung ist vollstaendig: jede neue ID gibt es in den Definitionen, keine fehlt', () => {
         const neu = new Set([
             ...Object.keys(regel.DATENPUNKTE).map(f => `${regel.ZWEIG}.${f}`),
-            ...Object.keys(regel.DATENPUNKTE_REGEL).map(f => `${regel.WURZEL}.${f}`),
+            // surplus.* (solarklimatisieren) ist neu in 1.2.5 und hat keine regel.*-Herkunft -> kein Umzug
+            ...Object.keys(regel.DATENPUNKTE_REGEL)
+                .filter(f => !f.startsWith('surplus.'))
+                .map(f => `${regel.WURZEL}.${f}`),
             'info.demandCapable',
         ]);
         expect([...new Set(Object.values(umzug.PFADE))].sort()).to.eql([...neu].sort());
@@ -212,7 +215,11 @@ describe('Regelung: Umzug schedule.scene -> schedule.level (Zwischenstand vor "T
             ['regulation.schedule.scene', 'Komfort'],
             ['regulation.schedule.nextScene', 'Absenken'],
         ]) {
-            a.objekte.set(`${id}.${alt}`, { type: 'state', common: { name: alt, ...(custom ? { custom } : {}) }, native: {} });
+            a.objekte.set(`${id}.${alt}`, {
+                type: 'state',
+                common: { name: alt, ...(custom ? { custom } : {}) },
+                native: {},
+            });
             a.werte.set(`${id}.${alt}`, { val: wert, ack: true });
         }
     };
@@ -238,7 +245,9 @@ describe('Regelung: Umzug schedule.scene -> schedule.level (Zwischenstand vor "T
         expect(a.wert('Zw_A.regulation.schedule.scene')).to.equal('Komfort');
         expect(a.wert('Zw_A.regulation.schedule.level')).to.equal('Komfort');
         expect(a.wert('Zw_A.regulation.schedule.nextLevel')).to.equal('Absenken');
-        expect(a.objekte.get('Zw_A.regulation.schedule.level').common.custom).to.eql({ 'history.0': { enabled: true } });
+        expect(a.objekte.get('Zw_A.regulation.schedule.level').common.custom).to.eql({
+            'history.0': { enabled: true },
+        });
         expect(a.objekte.get('Zw_A.regulation.schedule.level').common.name.de).to.equal('Aktuelle Temperaturstufe');
         expect(a.zeilen.filter(z => /renamed/.test(z.text))).to.have.length(0); // geloggt wird in umziehen()
         expect(await umzug.geraetUmziehen(a, 'Zw_A')).to.eql({ umgezogen: 0, umbenannt: 0 });
@@ -279,7 +288,12 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
     /** Felder mit Vorgabe, die jede gespeicherte Geraetezeile nach dem Start hat (lib/regel/vorlage.js) */
     const V = require('../lib/regel/vorlage').ZEILEN_VORGABEN;
     /** Stand "schon umgezogen" - damit ein Test genau EINE Regel zeigt. */
-    const FERTIG = { externClientIdStandard: 'iobroker-faikout-0-abc', externClientId: 'iobroker-faikout-0-abc', regelUmzugStand: 3, regelProbelauf: true };
+    const FERTIG = {
+        externClientIdStandard: 'iobroker-faikout-0-abc',
+        externClientId: 'iobroker-faikout-0-abc',
+        regelUmzugStand: 3,
+        regelProbelauf: true,
+    };
 
     /**
      * Adapter mit einer gespeicherten Instanzkonfiguration; konfigUmziehen schreibt sie ganz zurueck.
@@ -290,9 +304,15 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
     const instanz = native => {
         const { a } = aufbau(JSON.parse(JSON.stringify(native)), START);
         a.instance = 0;
-        a.gespeichert = { _id: 'system.adapter.faikout.0', type: 'instance', common: {}, native: JSON.parse(JSON.stringify(native)) };
+        a.gespeichert = {
+            _id: 'system.adapter.faikout.0',
+            type: 'instance',
+            common: {},
+            native: JSON.parse(JSON.stringify(native)),
+        };
         a.geschrieben = 0;
-        a.getForeignObjectAsync = async id => (id === 'system.adapter.faikout.0' ? JSON.parse(JSON.stringify(a.gespeichert)) : null);
+        a.getForeignObjectAsync = async id =>
+            id === 'system.adapter.faikout.0' ? JSON.parse(JSON.stringify(a.gespeichert)) : null;
         a.setForeignObjectAsync = async (id, obj) => {
             a.geschrieben++;
             a.gespeichert = JSON.parse(JSON.stringify(obj));
@@ -310,7 +330,13 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
     };
 
     it('ist alles auf dem Stand, schreibt der Start nichts', async () => {
-        const a = instanz({ ...FERTIG, user: 'u', regelObergrenze: 95, regelKennlinieHeizen: HEIZEN_ALT, regelGeraete: [{ ...V, geraet: 'A' }] });
+        const a = instanz({
+            ...FERTIG,
+            user: 'u',
+            regelObergrenze: 95,
+            regelKennlinieHeizen: HEIZEN_ALT,
+            regelGeraete: [{ ...V, geraet: 'A' }],
+        });
         expect(await a.konfigUmziehen()).to.equal(false);
         expect(a.geschrieben).to.equal(0);
     });
@@ -328,7 +354,11 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         await leer.konfigUmziehen();
         expect(leer.gespeichert.native.user).to.equal('klima');
         // ein gesetztes user gewinnt, User wird nicht angefasst; ohne User nichts zu tun
-        for (const native of [{ ...FERTIG, user: 'neu', User: 'alt' }, { ...FERTIG, user: '' }, { ...FERTIG, User: '' }]) {
+        for (const native of [
+            { ...FERTIG, user: 'neu', User: 'alt' },
+            { ...FERTIG, user: '' },
+            { ...FERTIG, User: '' },
+        ]) {
             const b = instanz(native);
             expect(await b.konfigUmziehen(), JSON.stringify(native)).to.equal(false);
         }
@@ -336,7 +366,14 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
 
     it('regelSzenen -> regelStufen, je Geraet szenen -> stufen; die alten Felder sind danach weg', async () => {
         const stufen = [{ name: 'Tag', soll: 22 }];
-        const a = instanz({ ...FERTIG, regelSzenen: stufen, regelGeraete: [{ geraet: 'A', individuell: false, szenen: stufen, frostAb: 8 }, { geraet: 'B', individuell: true }] });
+        const a = instanz({
+            ...FERTIG,
+            regelSzenen: stufen,
+            regelGeraete: [
+                { geraet: 'A', individuell: false, szenen: stufen, frostAb: 8 },
+                { geraet: 'B', individuell: true },
+            ],
+        });
         expect(await a.konfigUmziehen()).to.equal(true);
         expect(a.gespeichert.native.regelStufen).to.eql(stufen);
         expect('regelSzenen' in a.gespeichert.native).to.equal(false);
@@ -347,21 +384,44 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         expect(regel.konfigAusInstanz(a.config).szenen.has('tag')).to.equal(true);
         await zweiterStart(a);
         // schon gefuellte neue Felder werden nie ueberschrieben; leere alte Listen loesen nichts aus
-        const beide = instanz({ ...FERTIG, regelSzenen: stufen, regelStufen: [{ name: 'Neu', soll: 20 }], regelGeraete: [{ geraet: 'A', individuell: true, szenen: stufen, stufen: [{ name: 'Eigen', soll: 19 }] }] });
+        const beide = instanz({
+            ...FERTIG,
+            regelSzenen: stufen,
+            regelStufen: [{ name: 'Neu', soll: 20 }],
+            regelGeraete: [{ geraet: 'A', individuell: true, szenen: stufen, stufen: [{ name: 'Eigen', soll: 19 }] }],
+        });
         await beide.konfigUmziehen();
         expect(beide.gespeichert.native.regelStufen).to.eql([{ name: 'Neu', soll: 20 }]);
-        expect(beide.gespeichert.native.regelGeraete[0]).to.eql({ ...V, geraet: 'A', individuell: true, stufen: [{ name: 'Eigen', soll: 19 }] });
+        expect(beide.gespeichert.native.regelGeraete[0]).to.eql({
+            ...V,
+            geraet: 'A',
+            individuell: true,
+            stufen: [{ name: 'Eigen', soll: 19 }],
+        });
         // ein leeres altes Feld wird nur entfernt (kein toter Schluessel `regelSzenen: []`), die Stufen bleiben unberuehrt
-        const leer = instanz({ ...FERTIG, regelSzenen: [], regelGeraete: [{ ...V, geraet: 'A', individuell: true, szenen: [], fuehlerWeg: 'modul' }] });
+        const leer = instanz({
+            ...FERTIG,
+            regelSzenen: [],
+            regelGeraete: [{ ...V, geraet: 'A', individuell: true, szenen: [], fuehlerWeg: 'modul' }],
+        });
         expect(await leer.konfigUmziehen()).to.equal(true);
         expect('regelSzenen' in leer.gespeichert.native).to.equal(false);
         expect('regelStufen' in leer.gespeichert.native).to.equal(false);
-        expect(leer.gespeichert.native.regelGeraete).to.eql([{ ...V, geraet: 'A', individuell: true, szenen: [], fuehlerWeg: 'modul' }]);
+        expect(leer.gespeichert.native.regelGeraete).to.eql([
+            { ...V, geraet: 'A', individuell: true, szenen: [], fuehlerWeg: 'modul' },
+        ]);
         await zweiterStart(leer);
     });
 
     it('Geraeteeintrag ohne fuehlerWeg bekommt die Vorgabe "sollwert" - sonst waere "Speichern" beim Oeffnen der Seite aktiv', async () => {
-        const a = instanz({ ...FERTIG, regelGeraete: [{ geraet: 'A', individuell: true }, { geraet: 'B', fuehlerWeg: 'modul' }, { geraet: 'C', fuehlerWeg: 'quatsch' }] });
+        const a = instanz({
+            ...FERTIG,
+            regelGeraete: [
+                { geraet: 'A', individuell: true },
+                { geraet: 'B', fuehlerWeg: 'modul' },
+                { geraet: 'C', fuehlerWeg: 'quatsch' },
+            ],
+        });
         expect(await a.konfigUmziehen()).to.equal(true);
         expect(a.gespeichert.native.regelGeraete).to.eql([
             { ...V, geraet: 'A', individuell: true, fuehlerWeg: 'sollwert' },
@@ -372,28 +432,59 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
     });
 
     it('jedes fehlende Feld mit Vorgabe wird nachgetragen (wie in der Geraetekarte) - vorhandene Werte bleiben, das Regelverhalten auch', async () => {
-        const io = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'admin', 'jsonConfig.json'), 'utf8'));
+        const io = JSON.parse(
+            require('node:fs').readFileSync(
+                require('node:path').join(__dirname, '..', 'admin', 'jsonConfig.json'),
+                'utf8',
+            ),
+        );
         const karte = io.items.tabRegelung.items.regelGeraete.custom.items;
         // dieselben Vorgaben wie die Felder der Karte - sonst macht das Oeffnen einer Karte "Speichern" aktiv
         expect(V).to.eql(Object.fromEntries(karte.filter(f => 'default' in f).map(f => [f.attr, f.default])));
         const zeilen = [
             { geraet: 'A' },
-            { geraet: 'B', betrieb: 'faikout', strategie: 'vortag', vortagBezug: 'mittel', frostAb: 8, raumQuelle: 'dp', raumDp: 'x.0.r', feuchteMassnahme: 'melden', aussenQuelle: 'intern', feuchteQuelle: 'ble', fuehlerWeg: 'modul' },
+            {
+                geraet: 'B',
+                betrieb: 'faikout',
+                strategie: 'vortag',
+                vortagBezug: 'mittel',
+                frostAb: 8,
+                raumQuelle: 'dp',
+                raumDp: 'x.0.r',
+                feuchteMassnahme: 'melden',
+                aussenQuelle: 'intern',
+                feuchteQuelle: 'ble',
+                fuehlerWeg: 'modul',
+            },
             { geraet: 'C', strategie: '', frostAb: 0, betrieb: null },
         ];
         const a = instanz({ ...FERTIG, regelGeraete: zeilen });
-        const vorher = zeilen.map(z => JSON.stringify(regel.geraeteKonfig(a.config, z).konfig.bedarf) + regel.geraeteKonfig(a.config, z).konfig.betrieb);
+        const vorher = zeilen.map(
+            z =>
+                JSON.stringify(regel.geraeteKonfig(a.config, z).konfig.bedarf) +
+                regel.geraeteKonfig(a.config, z).konfig.betrieb,
+        );
         expect(await a.konfigUmziehen()).to.equal(true);
         const neu = a.gespeichert.native.regelGeraete;
         expect(neu[0]).to.eql({ ...V, geraet: 'A' });
         expect(neu[1]).to.eql(zeilen[1]); // vollstaendig: unveraendert
         expect(neu[2]).to.eql({ ...V, geraet: 'C', betrieb: null }); // null ist ein vorhandener Wert der Seite - bleibt
-        expect(neu.map(z => JSON.stringify(regel.geraeteKonfig(a.gespeichert.native, z).konfig.bedarf) + regel.geraeteKonfig(a.gespeichert.native, z).konfig.betrieb)).to.eql(vorher);
+        expect(
+            neu.map(
+                z =>
+                    JSON.stringify(regel.geraeteKonfig(a.gespeichert.native, z).konfig.bedarf) +
+                    regel.geraeteKonfig(a.gespeichert.native, z).konfig.betrieb,
+            ),
+        ).to.eql(vorher);
         await zweiterStart(a);
     });
 
     it('einmalig: Geraeteeintraege des Vorabstands behalten ihre Werte (Verhalten bleibt gleich), der Haken entfaellt', async () => {
-        const geraete = [{ geraet: 'A', obergrenze: 85 }, { geraet: 'B', individuell: false }, { geraet: 'C', individuell: true }];
+        const geraete = [
+            { geraet: 'A', obergrenze: 85 },
+            { geraet: 'B', individuell: false },
+            { geraet: 'C', individuell: true },
+        ];
         const a = instanz({ externClientIdStandard: 'x', externClientId: 'x', regelGeraete: geraete });
         const vorher = regel.geraeteKonfig(a.config, { ...geraete[0] }).konfig.bedarf.obergrenze;
         expect(await a.konfigUmziehen()).to.equal(true);
@@ -404,10 +495,15 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
             { ...V, geraet: 'C' },
         ]);
         expect(a.gespeichert.native.regelUmzugStand).to.equal(3);
-        expect(regel.konfigAusInstanz(a.config).fuer('A', 'A').konfig.bedarf.obergrenze).to.equal(vorher).and.to.equal(85);
+        expect(regel.konfigAusInstanz(a.config).fuer('A', 'A').konfig.bedarf.obergrenze)
+            .to.equal(vorher)
+            .and.to.equal(85);
         await zweiterStart(a);
         // nach dem Umzug angelegt: der eigene Wert der Zeile gilt, angefasst wird nichts mehr
-        const spaeter = instanz({ ...a.gespeichert.native, regelGeraete: [...a.gespeichert.native.regelGeraete, { ...V, geraet: 'D', obergrenze: 70 }] });
+        const spaeter = instanz({
+            ...a.gespeichert.native,
+            regelGeraete: [...a.gespeichert.native.regelGeraete, { ...V, geraet: 'D', obergrenze: 70 }],
+        });
         expect(await spaeter.konfigUmziehen()).to.equal(false);
         expect(regel.konfigAusInstanz(spaeter.config).fuer('D', 'D').konfig.bedarf.obergrenze).to.equal(70);
     });
@@ -417,8 +513,14 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         const stufen = [{ name: 'Tag', soll: 22 }];
         const eigeneWerte = {
             strategie: 'vortag',
-            kennlinieHeizen: [{ x: -5, y: 80 }, { x: 10, y: 50 }],
-            kennlinieKuehlen: [{ x: 20, y: 50 }, { x: 30, y: 90 }],
+            kennlinieHeizen: [
+                { x: -5, y: 80 },
+                { x: 10, y: 50 },
+            ],
+            kennlinieKuehlen: [
+                { x: 20, y: 50 },
+                { x: 30, y: 90 },
+            ],
             untergrenze: 50,
             obergrenze: 85,
             vortagBezug: 'mittel',
@@ -427,24 +529,56 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
             stufen,
             feuchteMassnahme: 'melden',
         };
-        const eigenes = { ...V, geraet: 'X', betrieb: 'faikout', frostAb: 8, raumQuelle: 'dp', raumDp: 'x.0.raum', fuehlerWeg: 'modul', probelauf: true };
+        const eigenes = {
+            ...V,
+            geraet: 'X',
+            betrieb: 'faikout',
+            frostAb: 8,
+            raumQuelle: 'dp',
+            raumDp: 'x.0.raum',
+            fuehlerWeg: 'modul',
+            probelauf: true,
+        };
         const basis = {
             externClientIdStandard: 'x',
             externClientId: 'x',
             regelProbelauf: false,
             regelUntergrenze: 45,
             regelObergrenze: 90,
-            regelKennlinieHeizen: [{ x: -10, y: 90 }, { x: 15, y: 45 }],
+            regelKennlinieHeizen: [
+                { x: -10, y: 90 },
+                { x: 15, y: 45 },
+            ],
             regelStufen: [{ name: 'Wach', soll: 20 }],
             regelFeuchteMassnahme: 'entfeuchten',
         };
         // so rechnete der Stand mit Haken (Schnittstelle Runde 1): ohne Haken nur die geraetebezogenen Felder
         const alteRegel = (c, zeile) =>
-            regel.geraeteKonfig(c, zeile.individuell === true ? zeile : Object.fromEntries(Object.entries(zeile).filter(([f]) => !vorlage.VORLAGEN_FELDER.includes(f)))).konfig;
-        const vergleich = k => JSON.stringify({ bedarf: k.bedarf, feuchte: k.feuchte, szenen: [...k.szenen], betrieb: k.betrieb, frostAb: k.frostAb, quellen: k.quellen, fuehlerWeg: k.fuehlerWeg });
+            regel.geraeteKonfig(
+                c,
+                zeile.individuell === true
+                    ? zeile
+                    : Object.fromEntries(Object.entries(zeile).filter(([f]) => !vorlage.VORLAGEN_FELDER.includes(f))),
+            ).konfig;
+        const vergleich = k =>
+            JSON.stringify({
+                bedarf: k.bedarf,
+                feuchte: k.feuchte,
+                szenen: [...k.szenen],
+                betrieb: k.betrieb,
+                frostAb: k.frostAb,
+                quellen: k.quellen,
+                fuehlerWeg: k.fuehlerWeg,
+            });
         // jede Teilmenge der Vorlagenfelder x Haken (true / false / fehlt) x Umzugsstand davor (1, 2)
         const felder = Object.keys(eigeneWerte);
-        const teilmengen = [[], felder, ...felder.map(f => [f]), ['kennlinieHeizen', 'stufen'], ['untergrenze', 'strategie', 'feuchteMassnahme']];
+        const teilmengen = [
+            [],
+            felder,
+            ...felder.map(f => [f]),
+            ['kennlinieHeizen', 'stufen'],
+            ['untergrenze', 'strategie', 'feuchteMassnahme'],
+        ];
         let faelle = 0;
         for (const stand of [1, 2]) {
             for (const haken of [true, false, undefined]) {
@@ -462,10 +596,24 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
                     expect('individuell' in neu, fall).to.equal(false);
                     expect(a.gespeichert.native.regelUmzugStand, fall).to.equal(3);
                     // Regelverhalten: gespeicherte Zeile mit der neuen Regel == alte Zeile mit der alten Regel
-                    expect(vergleich(regel.konfigAusInstanz(a.gespeichert.native).fuer('X', 'X').konfig), fall).to.equal(vorher);
-                    expect(vergleich(regel.konfigAusInstanz(a.config).fuer('X', 'X').konfig), `${fall} (laufende Konfiguration)`).to.equal(vorher);
+                    expect(
+                        vergleich(regel.konfigAusInstanz(a.gespeichert.native).fuer('X', 'X').konfig),
+                        fall,
+                    ).to.equal(vorher);
+                    expect(
+                        vergleich(regel.konfigAusInstanz(a.config).fuer('X', 'X').konfig),
+                        `${fall} (laufende Konfiguration)`,
+                    ).to.equal(vorher);
                     // geraetebezogene Felder bleiben in jedem Fall
-                    expect(neu, fall).to.include({ geraet: 'X', betrieb: 'faikout', frostAb: 8, raumQuelle: 'dp', raumDp: 'x.0.raum', fuehlerWeg: 'modul', probelauf: true });
+                    expect(neu, fall).to.include({
+                        geraet: 'X',
+                        betrieb: 'faikout',
+                        frostAb: 8,
+                        raumQuelle: 'dp',
+                        raumDp: 'x.0.raum',
+                        fuehlerWeg: 'modul',
+                        probelauf: true,
+                    });
                     if (haken === true) {
                         // mit Haken: kein Wert geht verloren
                         for (const f of menge) {
@@ -491,7 +639,16 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         expect(vorab.gespeichert.native.regelGeraete[0]).to.eql({ ...eigenes, ...eigeneWerte });
         expect(vergleich(regel.konfigAusInstanz(vorab.gespeichert.native).fuer('X', 'X').konfig)).to.equal(vorabVorher);
         // mehrere Zeilen: jede fuer sich; kaputte Eintraege bleiben, wie sie sind
-        const viele = instanz({ ...basis, regelUmzugStand: 2, regelGeraete: [{ ...V, geraet: 'A', individuell: true, stufen }, null, { ...V, geraet: 'B', individuell: false, stufen, obergrenze: 70 }, { ...V, geraet: 'C' }] });
+        const viele = instanz({
+            ...basis,
+            regelUmzugStand: 2,
+            regelGeraete: [
+                { ...V, geraet: 'A', individuell: true, stufen },
+                null,
+                { ...V, geraet: 'B', individuell: false, stufen, obergrenze: 70 },
+                { ...V, geraet: 'C' },
+            ],
+        });
         expect(await viele.konfigUmziehen()).to.equal(true);
         expect(viele.gespeichert.native.regelGeraete).to.eql([
             { ...V, geraet: 'A', stufen },
@@ -499,7 +656,9 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
             { ...V, geraet: 'B', stufen: [] },
             { ...V, geraet: 'C' },
         ]);
-        expect(viele.zeilen.filter(z => /unused own values were cleared \(B: obergrenze, stufen\)/.test(z.text)).length).to.equal(1);
+        expect(
+            viele.zeilen.filter(z => /unused own values were cleared \(B: obergrenze, stufen\)/.test(z.text)).length,
+        ).to.equal(1);
         // schon auf Stand 3: ein stehengebliebener Haken wird nicht mehr angefasst (und zaehlt nicht)
         const fertig = instanz({ ...FERTIG, regelGeraete: [{ ...V, geraet: 'A', individuell: false, stufen }] });
         expect(await fertig.konfigUmziehen()).to.equal(false);
@@ -535,20 +694,63 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         expect(v.ersatzVorschlag(eigene, ziel, [])).to.eql([]);
         expect(v.ersatzVorschlag(null, null, null)).to.eql([]);
         // ohne "Aus"-Stufe in der Vorlage: die naechstliegende eingeschaltete
-        expect(v.ersatzVorschlag(eigene, ziel.slice(0, 3), ['weg'])).to.eql([{ id: 'weg', name: 'Weg', ersatz: 'komfort' }]);
-        expect(v.eigeneTeile({ geraet: 'A', betrieb: 'adapter', frostAb: 5, strategie: '', stufen: [], kennlinieHeizen: [], untergrenze: '', obergrenze: null })).to.eql([]);
-        expect(v.eigeneTeile({ kennlinieKuehlen: [{ x: 1, y: 2 }], obergrenze: 0, feuchteMassnahme: 'melden' })).to.eql(['kennlinieKuehlen', 'grenzen', 'feuchte']);
+        expect(v.ersatzVorschlag(eigene, ziel.slice(0, 3), ['weg'])).to.eql([
+            { id: 'weg', name: 'Weg', ersatz: 'komfort' },
+        ]);
+        expect(
+            v.eigeneTeile({
+                geraet: 'A',
+                betrieb: 'adapter',
+                frostAb: 5,
+                strategie: '',
+                stufen: [],
+                kennlinieHeizen: [],
+                untergrenze: '',
+                obergrenze: null,
+            }),
+        ).to.eql([]);
+        expect(v.eigeneTeile({ kennlinieKuehlen: [{ x: 1, y: 2 }], obergrenze: 0, feuchteMassnahme: 'melden' })).to.eql(
+            ['kennlinieKuehlen', 'grenzen', 'feuchte'],
+        );
         expect(v.eigeneTeile({ vortagReferenzW: 800 })).to.eql(['strategie']);
-        expect(v.VORLAGEN_FELDER).to.have.members(['strategie', 'untergrenze', 'obergrenze', 'kennlinieHeizen', 'kennlinieKuehlen', 'vortagBezug', 'vortagZuschlag', 'vortagReferenzW', 'stufen', 'feuchteMassnahme']);
+        expect(v.VORLAGEN_FELDER).to.have.members([
+            'strategie',
+            'untergrenze',
+            'obergrenze',
+            'kennlinieHeizen',
+            'kennlinieKuehlen',
+            'vortagBezug',
+            'vortagZuschlag',
+            'vortagReferenzW',
+            'stufen',
+            'feuchteMassnahme',
+        ]);
         // ohne Haken geleert: Listen leer, Auswahlfelder '', Zahlen entfernt
-        const ohne = v.zeileUmziehen({ geraet: 'A', individuell: false, strategie: 'vortag', untergrenze: 50, stufen: [{ name: 'T' }], frostAb: 3 });
-        expect(ohne).to.eql({ zeile: { geraet: 'A', strategie: '', stufen: [], frostAb: 3 }, geaendert: true, verworfen: ['untergrenze', 'stufen', 'strategie'] });
+        const ohne = v.zeileUmziehen({
+            geraet: 'A',
+            individuell: false,
+            strategie: 'vortag',
+            untergrenze: 50,
+            stufen: [{ name: 'T' }],
+            frostAb: 3,
+        });
+        expect(ohne).to.eql({
+            zeile: { geraet: 'A', strategie: '', stufen: [], frostAb: 3 },
+            geaendert: true,
+            verworfen: ['untergrenze', 'stufen', 'strategie'],
+        });
         const mit = v.zeileUmziehen({ geraet: 'A', individuell: true, untergrenze: 50 });
         expect(mit).to.eql({ zeile: { geraet: 'A', untergrenze: 50 }, geaendert: true, verworfen: [] });
         // Import: eine Datei im neuen Format (ohne das Feld) bleibt unberuehrt, ihre Werte gelten
         const neuesFormat = { geraet: 'A', untergrenze: 50 };
-        expect(v.zeileUmziehen(neuesFormat, { nurMitHaken: true })).to.eql({ zeile: neuesFormat, geaendert: false, verworfen: [] });
-        expect(v.zeileUmziehen({ geraet: 'A', individuell: false, untergrenze: 50 }, { nurMitHaken: true }).zeile).to.eql({ geraet: 'A' });
+        expect(v.zeileUmziehen(neuesFormat, { nurMitHaken: true })).to.eql({
+            zeile: neuesFormat,
+            geaendert: false,
+            verworfen: [],
+        });
+        expect(
+            v.zeileUmziehen({ geraet: 'A', individuell: false, untergrenze: 50 }, { nurMitHaken: true }).zeile,
+        ).to.eql({ geraet: 'A' });
         // die Eingabe wird nie veraendert
         const eingabe = { geraet: 'A', individuell: false, stufen: [{ name: 'T' }] };
         v.zeileUmziehen(eingabe);
@@ -571,7 +773,15 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         expect(text.gespeichert.native.regelObergrenze).to.equal(100);
         // eigene Werte bleiben: andere Obergrenze, ein verschobener Punkt, ein Punkt mehr, -10:95 mit anderem Rest
         for (const [ober, punkte] of [
-            [90, [{ x: -10, y: 95 }, { x: 0, y: 70 }, { x: 7, y: 55 }, { x: 15, y: 40 }]],
+            [
+                90,
+                [
+                    { x: -10, y: 95 },
+                    { x: 0, y: 70 },
+                    { x: 7, y: 55 },
+                    { x: 15, y: 40 },
+                ],
+            ],
             [85, [...HEIZEN_ALT, { x: 20, y: 40 }]],
             [100, [{ x: -12, y: 95 }, ...HEIZEN_ALT.slice(1)]],
             [96, HEIZEN_ALT.slice(0, 3)],
@@ -583,9 +793,17 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
             expect(eigen.gespeichert.native.regelUmzugStand).to.equal(3);
         }
         // Werte je Geraet sind eigene Werte und bleiben
-        const geraet = instanz({ ...basis, regelGeraete: [{ geraet: 'A', obergrenze: 95, kennlinieHeizen: HEIZEN_ALT }] });
+        const geraet = instanz({
+            ...basis,
+            regelGeraete: [{ geraet: 'A', obergrenze: 95, kennlinieHeizen: HEIZEN_ALT }],
+        });
         await geraet.konfigUmziehen();
-        expect(geraet.gespeichert.native.regelGeraete[0]).to.eql({ ...V, geraet: 'A', obergrenze: 95, kennlinieHeizen: HEIZEN_ALT });
+        expect(geraet.gespeichert.native.regelGeraete[0]).to.eql({
+            ...V,
+            geraet: 'A',
+            obergrenze: 95,
+            kennlinieHeizen: HEIZEN_ALT,
+        });
         // nach dem Umzug bewusst wieder auf 95 gestellt: bleibt
         const bewusst = instanz({ ...FERTIG, regelObergrenze: 95, regelKennlinieHeizen: HEIZEN_ALT });
         expect(await bewusst.konfigUmziehen()).to.equal(false);
@@ -601,7 +819,13 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         // Bestand mit gespeichertem Wert: nie angefasst (auch nicht beim allerersten Umzug)
         for (const wert of [true, false]) {
             for (const stand of [{}, { regelUmzugStand: 1 }, { regelUmzugStand: 2 }, { regelUmzugStand: 3 }]) {
-                const a = instanz({ externClientIdStandard: 'x', externClientId: 'x', ...stand, regelProbelauf: wert, regelGeraete: [{ ...V, geraet: 'A', individuell: true }] });
+                const a = instanz({
+                    externClientIdStandard: 'x',
+                    externClientId: 'x',
+                    ...stand,
+                    regelProbelauf: wert,
+                    regelGeraete: [{ ...V, geraet: 'A', individuell: true }],
+                });
                 expect(await a.konfigUmziehen(), JSON.stringify([wert, stand])).to.equal(stand.regelUmzugStand !== 3);
                 expect(a.gespeichert.native.regelProbelauf).to.equal(wert);
                 expect(regel.konfigAusInstanz(a.config).probelaufGlobal).to.equal(wert);
@@ -629,7 +853,11 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         const DP = id => `${id}.regulation.demand.dryRun`;
         const alt = (a, id, wert) => {
             a.objekte.set(id, { type: 'device', common: { name: id.replace('_', ' ') }, native: {} });
-            a.objekte.set(DP(id), { type: 'state', common: { type: 'boolean', role: 'switch', write: true, def: true, name: 'alt' }, native: { regulation: true } });
+            a.objekte.set(DP(id), {
+                type: 'state',
+                common: { type: 'boolean', role: 'switch', write: true, def: true, name: 'alt' },
+                native: { regulation: true },
+            });
             if (wert !== undefined) {
                 a.werte.set(DP(id), { val: wert, ack: true });
             }
@@ -656,13 +884,21 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
                 for (const id of ['Alt_An', 'Alt_Aus', 'Alt_Leer']) {
                     expect(a.wert(DP(id)), `${fall} ${id}`).to.equal(wirksam);
                     expect(a.werte.get(DP(id)).ack).to.equal(true);
-                    expect(a.objekte.get(DP(id)).common, `${fall} ${id}`).to.include({ write: false, role: 'indicator', def: false, type: 'boolean' });
+                    expect(a.objekte.get(DP(id)).common, `${fall} ${id}`).to.include({
+                        write: false,
+                        role: 'indicator',
+                        def: false,
+                        type: 'boolean',
+                    });
                 }
                 expect(a.objekte.has(DP('Ohne_Regelung'))).to.equal(false);
                 // die Geraetezeilen bekommen KEINEN Probelauf-Schalter: nach dem Umzug gilt allein die Instanz
                 expect(JSON.stringify(a.gespeichert.native.regelGeraete || [])).to.not.contain('probelauf');
                 // Log: nur wo sich fuer das Geraet etwas aendert - "scharf" als Warnung, "bleibt Probelauf" als Info
-                const zeilen = stufe => a.zeilen.filter(z => z.stufe === stufe && /per-unit dry-run switch/.test(z.text)).map(z => z.text.split(':')[0]);
+                const zeilen = stufe =>
+                    a.zeilen
+                        .filter(z => z.stufe === stufe && /per-unit dry-run switch/.test(z.text))
+                        .map(z => z.text.split(':')[0]);
                 expect(zeilen('warn'), fall).to.eql(wirksam ? [] : ['Alt An']);
                 expect(zeilen('info'), fall).to.eql(wirksam ? ['Alt Aus'] : []);
                 expect(a.zeilen.filter(z => /now LIVE/.test(z.text)).length, fall).to.equal(wirksam ? 0 : 1);
@@ -680,7 +916,12 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
         expect(fertig.wert(DP('Alt_An'))).to.equal(false);
         expect(fertig.objekte.get(DP('Alt_An')).common.write).to.equal(false);
         // ein Fehler beim Lesen der Geraete haelt den Start nicht auf
-        const kaputt = instanz({ externClientIdStandard: 'x', externClientId: 'x', regelProbelauf: true, regelUmzugStand: 1 });
+        const kaputt = instanz({
+            externClientIdStandard: 'x',
+            externClientId: 'x',
+            regelProbelauf: true,
+            regelUmzugStand: 1,
+        });
         kaputt.getDevicesAsync = async () => {
             throw new Error('keine Verbindung');
         };
@@ -711,7 +952,12 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
 
     it('Neuinstallation (Vorgaben aus io-package): ein Schreibvorgang, danach Ruhe; Vorgaben 40/100 und -10:100', async () => {
         const io = require('../io-package.json');
-        expect(io.native).to.include({ regelUntergrenze: 40, regelObergrenze: 100, regelPlanVorlage: '', regelUmzugStand: 0 });
+        expect(io.native).to.include({
+            regelUntergrenze: 40,
+            regelObergrenze: 100,
+            regelPlanVorlage: '',
+            regelUmzugStand: 0,
+        });
         expect(io.native.regelStufen).to.eql([]);
         expect(io.native.regelKennlinieHeizen).to.eql(HEIZEN_NEU);
         expect(io.native).to.not.have.any.keys('regelSzenen', 'User');
@@ -730,15 +976,33 @@ describe('Einstellungen: Umzug beim Start (konfigUmziehen in main.js)', () => {
             regelObergrenze: 95,
             regelKennlinieHeizen: HEIZEN_ALT,
             regelSzenen: stufen,
-            regelGeraete: [{ geraet: 'A', szenen: stufen, kennlinieHeizen: [{ x: -5, y: 80 }, { x: 10, y: 50 }] }],
+            regelGeraete: [
+                {
+                    geraet: 'A',
+                    szenen: stufen,
+                    kennlinieHeizen: [
+                        { x: -5, y: 80 },
+                        { x: 10, y: 50 },
+                    ],
+                },
+            ],
         });
         expect(await a.konfigUmziehen()).to.equal(true);
         expect(a.geschrieben).to.equal(1);
         const n = a.gespeichert.native;
         expect(n).to.include({ user: 'klima', User: '', pass: 'X', regelObergrenze: 100, regelUmzugStand: 3 });
-        expect(n.regelGeraete).to.eql([{ ...V, geraet: 'A', kennlinieHeizen: [{ x: -5, y: 80 }, { x: 10, y: 50 }], stufen }]);
+        expect(n.regelGeraete).to.eql([
+            {
+                ...V,
+                geraet: 'A',
+                kennlinieHeizen: [
+                    { x: -5, y: 80 },
+                    { x: 10, y: 50 },
+                ],
+                stufen,
+            },
+        ]);
         expect(n.externClientId).to.be.a('string').and.not.equal('');
         await zweiterStart(a);
     });
 });
-
