@@ -123,7 +123,7 @@ the dot, e.g. `haenable`, `nohumidity`). These are the relevant ones:
 | Setting | Required value | Effect |
 |---|---|---|
 | **MQTT host** (Basic) | `<ioBroker IP>:<port>` | Connects the module to the adapter's broker. |
-| `ha.enable` ("Home Assistant") | **on** (default) | The module publishes its readings (`state/<name>`) **only** while this is on. Off means: diagnostics only, no temperatures, energy, mode etc. — the adapter then logs a warning. |
+| `ha.enable` ("Home Assistant") | on (recommended) | With it on, the module publishes its readings in clear text (`state/<name>`). With it off, `state/<name>` carries diagnostics only — the adapter then reads temperatures, mode and energy from the native status message (`state/<name>/status`) instead and logs a note. Off is usable, but the setpoint range and step (from the Home Assistant discovery) and the rpm unit for compressor and fan are missing then, and reports can be less frequent; on is recommended for the complete set of values. |
 | `ha.fanrpm` | on (recommended) | Fan speed `status.fanfreq` in rpm instead of Hz (default: Hz, one decimal). The adapter detects the unit itself (from the module's Home Assistant discovery) and sets it on the state; rpm is just more precise. |
 | `ha.comprpm` | on (recommended) | Compressor speed `status.comp` in rpm instead of Hz (default: Hz). Detected automatically as well. |
 | `ha.switches` | on | Adds `autoe` (main switch of the module's own automation) to the readings. |
@@ -295,7 +295,13 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### 1.2.5 (2026-12-02)
+### 1.2.5 (2026-12-03)
+- Works without `ha.enable` now: when the module's "Home Assistant" setting is off, `state/<name>` carries diagnostics
+  only, but the native status message `state/<name>/status` holds the same values. The adapter translates it (room
+  temperature, setpoint, energy counters, mode, fan, swing, preset, compressor etc.) so temperatures, mode and energy
+  appear even without `ha.enable`. Still only available with `ha.enable`: the setpoint range/step (Home Assistant
+  discovery), the rpm unit for compressor/fan (factory default is Hz) and the HVAC `action`; `ha.enable` on stays
+  recommended, and the previous warning is now a softer note.
 - Less log spam (#15): repeated connect/disconnect of a module on the adapter's own MQTT broker – e.g. while the units
   are without power – no longer fills the log with one line per change. A single, clean change stays at `info` level; a
   flapping connection is announced once, then logged at `debug` level with a counter, summarised every 15 minutes and

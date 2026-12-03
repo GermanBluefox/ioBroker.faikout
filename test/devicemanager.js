@@ -140,7 +140,11 @@ async function adapterMitGeraet(meldung = MELDUNG) {
         },
     };
     a.onMqtt('state/Wohnzimmer AC', Buffer.from(JSON.stringify(meldung)));
-    a.onMqtt('state/Wohnzimmer AC', Buffer.from(JSON.stringify({ up: true })));
+    // Lebenszeichen: ein Modul MIT ha.enable traegt immer die Solltemperatur mit. Fehlt sie, gilt das
+    // Modul als ha.enable-aus und der Adapter liest die Werte aus state/<Name>/status. Der Ping bleibt
+    // deshalb zur Meldung passend (target nur, wenn die Meldung selbst ha.enable-ein ist).
+    const ping = meldung.target !== undefined ? { up: true, target: meldung.target } : { up: true };
+    a.onMqtt('state/Wohnzimmer AC', Buffer.from(JSON.stringify(ping)));
     await warte();
     a.gesetzt = [];
     return a;

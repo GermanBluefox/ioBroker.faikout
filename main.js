@@ -126,6 +126,8 @@ class Faikout extends utils.Adapter {
 
         /** Geraete, fuer die schon vor ausgeschaltetem ha.enable gewarnt wurde (einmal je Lauf). */
         this.haWarnung = new Set();
+        /** Geraete, deren ha.enable aktuell AUS ist: ihre Klimawerte kommen aus state/<Name>/status. */
+        this.haAus = new Set();
         /** Wiederholte Fehlermeldungen der Module (error/<Name>/comms ...) gebremst ins Log (Issue #15). */
         this.fehlerBremse = new Meldungsbremse();
         /** Flatternde An-/Abmeldungen der Module am eigenen Broker gebremst ins Log (Issue #15). */
@@ -541,15 +543,21 @@ class Faikout extends utils.Adapter {
             return;
         }
 
-        // state/<Name> ist die Hauptmeldung im Klartext. state/<Name>/status liefert dasselbe
-        // im nativen Format (mode "C" statt "cool") - das waere doppelt und wird uebergangen,
-        // bis auf die Betriebsart bei ausgeschalteter Anlage (selectedMode).
+        // state/<Name> ist die Hauptmeldung im Klartext. Mit ha.enable stehen hier alle Klimawerte.
+        // OHNE ha.enable traegt state/<Name> nur Diagnose - dann werden die Werte aus der nativen
+        // Meldung state/<Name>/status gelesen (siehe unten). Mit ha.enable ist state/<Name>/status
+        // doppelt und wird uebergangen, bis auf die Betriebsart bei ausgeschalteter Anlage.
         if (t.art === 'state' && !t.unter) {
-            if (felder.ohneHaEnable(daten) && !this.haWarnung.has(t.geraet)) {
-                this.haWarnung.add(t.geraet);
-                this.log.warn(
-                    `${t.geraet}: the module sends diagnostics only - enable the setting "ha.enable" ("Home Assistant") in the module, otherwise no temperatures, mode or energy values arrive.`,
-                );
+            if (felder.ohneHaEnable(daten)) {
+                this.haAus.add(t.geraet);
+                if (!this.haWarnung.has(t.geraet)) {
+                    this.haWarnung.add(t.geraet);
+                    this.log.warn(
+                        `${t.geraet}: the module runs without "ha.enable" ("Home Assistant"). Temperatures, mode and energy are read from the native status (state/<name>/status); the setpoint range and step as well as the rpm unit for compressor and fan are not available then. Enabling "ha.enable" in the module is recommended for the complete set of values.`,
+                    );
+                }
+            } else {
+                this.haAus.delete(t.geraet);
             }
             // Die gewaehlte Betriebsart (ohne "off") laeuft als eigenes Feld mit.
             const gewaehlt = felder.gewaehlteBetriebsart(daten, false);
@@ -559,16 +567,26 @@ class Faikout extends utils.Adapter {
                 .then(() => this.regelung && this.regelung.meldung(this.geraetId(t.geraet), t.geraet, daten))
                 .catch(e => this.log.warn(`${t.geraet}: ${e.message}`));
         } else if (t.art === 'state' && t.unter === 'status') {
-            // Aus der nativen Meldung nur die Betriebsart einer AUSGESCHALTETEN Anlage - der Rest
-            // steht schon in state/<Name>.
+            // autoe/autor/autot nennt nur die native Meldung zuverlaessig - immer an die Regelung.
             if (this.regelung) {
                 this.regelung.nativ(this.geraetId(t.geraet), daten);
             }
-            const gewaehlt = felder.gewaehlteBetriebsart(daten, true);
-            if (gewaehlt) {
-                this.werteUebernehmen(t.geraet, { selectedMode: gewaehlt }).catch(e =>
-                    this.log.warn(`${t.geraet}: ${e.message}`),
-                );
+            if (this.haAus.has(t.geraet)) {
+                // ha.enable aus: state/<Name> hat keine Klimawerte. Die native Meldung wird in den
+                // Klartext uebersetzt und wie die Hauptmeldung uebernommen (Temp, Energie, Modus ...).
+                const klar = felder.nativUebersetzen(daten);
+                this.werteUebernehmen(t.geraet, felder.zahlZwillingeErgaenzen(klar))
+                    .then(() => this.regelung && this.regelung.meldung(this.geraetId(t.geraet), t.geraet, klar))
+                    .catch(e => this.log.warn(`${t.geraet}: ${e.message}`));
+            } else {
+                // Mit ha.enable steht der Rest schon in state/<Name> - nur die Betriebsart einer
+                // AUSGESCHALTETEN Anlage kommt zusaetzlich von hier (selectedMode).
+                const gewaehlt = felder.gewaehlteBetriebsart(daten, true);
+                if (gewaehlt) {
+                    this.werteUebernehmen(t.geraet, { selectedMode: gewaehlt }).catch(e =>
+                        this.log.warn(`${t.geraet}: ${e.message}`),
+                    );
+                }
             }
         } else if (t.art === 'info' && t.unter === 'upgrade') {
             this.werteUebernehmen(t.geraet, { version: daten.version, build: daten.build }).catch(() => {});
