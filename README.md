@@ -295,6 +295,9 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- (@GermanBluefox) The port of the own MQTT broker is reported to js-controller 8, which warns when a port is used twice
+
 ### 1.2.8 (2026-12-04)
 - New data point `surplus.enabled` (instance level, default `true`): switches the solar surplus on or off for all
   units at runtime – from a script, a VIS button or the object list, without restarting the instance and without

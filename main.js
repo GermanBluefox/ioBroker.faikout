@@ -22,6 +22,7 @@ const suche = require('./lib/suche');
 const anbinden = require('./lib/anbinden');
 const { Bedarfsregelung } = require('./lib/regel');
 const regelUmzug = require('./lib/regel/umzug');
+const { registerUsedResource } = require('./lib/usedResources');
 
 /** Topics, die der Adapter auswertet. Alles andere wird still verworfen. */
 const BEKANNTE_ARTEN = new Set(['state', 'info', 'error', 'event']);
@@ -302,6 +303,8 @@ class Faikout extends utils.Adapter {
         } else {
             const adresse = ziel.adresse || '<ioBroker IP>';
             this.log.info(`Ready. Configure the faikout modules with MQTT host ${adresse}:${ziel.port}.`);
+            // Eigener Broker lauscht: Port an js-controller 8 melden (warnt bei doppelt belegtem Port)
+            registerUsedResource(this, 'tcpPort', { port: ziel.port }).catch(() => {});
         }
         this.subscribeStates('*.control.*');
         // `autoe` liegt im Kanal status, ist aber beschreibbar (Review 11.10.2026: Schreibbefehle

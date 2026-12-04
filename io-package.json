@@ -50,6 +50,7 @@
     "loglevel": "info",
     "tier": 2,
     "mode": "daemon",
+    "declareUsedResources": true,
     "type": "climate-control",
     "compact": true,
     "stopTimeout": 3000,
