@@ -221,6 +221,8 @@ class Faikout extends utils.Adapter {
         // Zweig, den er fuer angelegt haelt - "State ... has no existing object".
         await this.subscribeObjectsAsync('*');
         this.regelung = new Bedarfsregelung(this);
+        // Instanzweiter Schalter fuer den Solarueberschuss (surplus.enabled, Forum 03.12.2026)
+        await this.regelung.ueberschussFreigabeAnlegen();
         // Waermeleistung, COP und Mengen je Geraet (lib/effizienz)
         this.effizienz = new Effizienz(this);
         // Aussengeraete (Multisplit): Zuordnung aus der Konfiguration, Vorschlag aus den Daten (lib/verbund)
@@ -307,6 +309,7 @@ class Faikout extends utils.Adapter {
         this.subscribeStates('*.status.autoe');
         // Schalter der Bedarfsregelung - laufen NICHT ueber den Befehlsweg ans Modul.
         this.subscribeStates('*.regulation.*');
+        this.subscribeStates('surplus.enabled');
         // Zeittakt der Regelung: Schaltpunkte des Wochenplans, Ablauf von Sperren, Fuehleralter.
         this.regelTakt = this.setInterval(() => {
             // Externer Broker: "verbunden" haengt an der letzten Meldung der Module - ohne neue Meldung
@@ -1495,6 +1498,14 @@ class Faikout extends utils.Adapter {
         if (!state || state.ack) {
             return;
         } // nur eigene Befehle, nicht die eigenen Rueckmeldungen
+
+        // Instanzweiter Schalter des Solarueberschusses: nie ein Befehl ans Modul.
+        if (id === `${this.namespace}.surplus.enabled`) {
+            if (this.regelung) {
+                await this.regelung.ueberschussFreigabe(state.val);
+            }
+            return;
+        }
 
         // Schalter der Bedarfsregelung: nie ein Befehl ans Modul.
         const teileR = id.split('.');

@@ -259,6 +259,41 @@ describe('Solarüberschuss im Adapter (main.js + Anlage)', function () {
         expect(alle.slice(1)).to.eql([20]);
     });
 
+    it('surplus.enabled (alle Geräte): startet true, false pausiert alle und schreibt den Ruhewert, true gibt wieder frei', async () => {
+        const { a, uhr } = aufbau(config(), START);
+        await a.regelung.ueberschussFreigabeAnlegen(); // wie onReady
+        const anlage = new Anlage({ name: 'Sonne E', temp: 19, outside: 5 });
+        await laufen(a, uhr, anlage, 4, sonne(a, uhr));
+        expect(a.wert('surplus.enabled')).to.equal(true);
+        expect(a.wert('Sonne_E.regulation.surplus.state')).to.equal('running');
+        await a.regelung.ausgangSchreiben();
+        // Wallbox hat Vorrang: per Skript abschalten (ack=false ueber onStateChange)
+        await a.onStateChange(`${a.namespace}.surplus.enabled`, { val: false, ack: false });
+        expect(a.wert('surplus.enabled')).to.equal(false);
+        expect(a.wert('Sonne_E.regulation.surplus.state')).to.equal('off');
+        expect(a.wert('Sonne_E.regulation.surplus.reason')).to.contain('surplus.enabled');
+        // der Kartenschalter des Geraets bleibt, wie er war
+        expect(a.wert('Sonne_E.regulation.surplus.active')).to.equal(true);
+        const ausgang = a.fremdGeschrieben.filter(w => w.id === 'pv.0.ausgang').map(w => w.wert.val);
+        expect(ausgang[ausgang.length - 1]).to.equal(20);
+        await laufen(a, uhr, anlage, 2, sonne(a, uhr));
+        expect(a.wert('Sonne_E.regulation.surplus.state')).to.equal('off');
+        await a.onStateChange(`${a.namespace}.surplus.enabled`, { val: true, ack: false });
+        await laufen(a, uhr, anlage, 4, sonne(a, uhr));
+        expect(a.wert('surplus.enabled')).to.equal(true);
+        expect(a.wert('Sonne_E.regulation.surplus.state')).to.equal('running');
+    });
+
+    it('surplus.enabled = false bleibt über einen Neustart erhalten', async () => {
+        const { a, uhr } = aufbau(config(), START);
+        a.werte.set('surplus.enabled', { val: false, ack: true });
+        await a.regelung.ueberschussFreigabeAnlegen(); // wie onReady
+        const anlage = new Anlage({ name: 'Sonne F', temp: 19, outside: 5 });
+        await laufen(a, uhr, anlage, 4, sonne(a, uhr));
+        expect(a.wert('surplus.enabled')).to.equal(false);
+        expect(a.wert('Sonne_F.regulation.surplus.state')).to.equal('off');
+    });
+
     it('3 - im Probelauf und ohne Haken wird nichts geschrieben', async () => {
         for (const mehr of [{ regelProbelauf: true }, { regelUeberschussAusgangSteuern: false }]) {
             const { a, uhr } = aufbau(config(mehr), START);

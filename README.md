@@ -295,6 +295,13 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
+### **WORK IN PROGRESS**
+- New data point `surplus.enabled` (instance level, default `true`): switches the solar surplus on or off for all
+  units at runtime – from a script, a VIS button or the object list, without restarting the instance and without
+  touching the settings. Useful when another consumer (e.g. a wallbox) should get the PV surplus. `false` works like
+  pausing every unit on its card: the regulation leaves the setpoint alone, `<device>.regulation.surplus.state` shows
+  `off` with the reason, and with "faikout writes the inverter output" the resting value is written once. The
+  per-unit switch `<device>.regulation.surplus.active` stays as it is. Suggested by FernetMenta in the forum, thanks!
 ### 1.2.7 (2026-12-03)
 - Admin reorganised (presentation only, the settings and their keys are unchanged): **"Solar surplus"** has its own
   tab behind "Climate control". New section **Data sources**: everything the adapter reads and writes for the solar
