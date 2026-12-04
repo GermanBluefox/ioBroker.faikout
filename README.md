@@ -295,7 +295,7 @@ guide exists in [English](docs/en/README.md) and [German](docs/de/README.md).
 	Placeholder for the next version (at the beginning of the line):
 	### **WORK IN PROGRESS**
 -->
-### **WORK IN PROGRESS**
+### 1.2.8 (2026-12-04)
 - New data point `surplus.enabled` (instance level, default `true`): switches the solar surplus on or off for all
   units at runtime – from a script, a VIS button or the object list, without restarting the instance and without
   touching the settings. Useful when another consumer (e.g. a wallbox) should get the PV surplus. `false` works like

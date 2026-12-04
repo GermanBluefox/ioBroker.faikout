@@ -1,6 +1,6 @@
 {
   "name": "iobroker.faikout",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "Connect Daikin air conditioners with a faikout module locally via MQTT.",
   "author": {
     "name": "Immanuel",
